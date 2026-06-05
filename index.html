@@ -1,0 +1,2534 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Superhelden Abenteuer!</title>
+    <style>
+        :root {
+            --hero-bg: #1565c0;
+            --hero-shadow: #0d47a1;
+        }
+
+        html, body {
+            width: 100%; height: 100%; margin: 0; padding: 0;
+            background-color: #e3f2fd; font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            color: #1565c0; text-align: center;
+            -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: none;
+        }
+        h1 { font-size: 1.8em; color: #c62828; text-shadow: 1px 1px #ffc107; margin: 10px 0; }
+        
+        #start-screen, #quiz-container, #game-container, #result-container, #select-container, #game-over-container, #trophy-container {
+            background-color: white; border: 5px solid #1976d2; border-radius: 20px;
+            width: 95%; max-width: 850px; margin: 0 auto; padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); box-sizing: border-box; max-height: 95vh;
+        }
+        
+        #game-container { max-width: 1050px; display: none; }
+        #quiz-container, #result-container, #select-container, #game-over-container, #trophy-container { display: none; }
+        
+        #start-screen {
+            display: flex; flex-direction: column; justify-content: center; align-items: center; margin-top: 10vh;
+        }
+
+        #quiz-container { overflow-y: auto; }
+        
+        .big-score {
+            font-size: 2.2em; color: #d84315; background: #fff9c4;
+            padding: 10px 30px; border-radius: 20px; border: 4px solid #fbc02d;
+            margin: 10px auto 20px auto; display: inline-block; box-shadow: 0 4px 0 #f57f17;
+        }
+
+        .status-bar { font-size: 1.3em; font-weight: bold; color: #1976d2; margin-bottom: 5px; }
+        .question { font-size: 1.4em; margin-bottom: 15px; color: #333; }
+        
+        .option-btn {
+            display: block; width: 100%; background-color: #ff9800; color: white;
+            border: none; padding: 15px; margin: 10px 0; font-size: 1.3em;
+            border-radius: 12px; cursor: pointer; box-shadow: 0 4px 0 #e65100;
+            -webkit-tap-highlight-color: transparent; transition: opacity 0.2s;
+        }
+        .option-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #e65100; }
+
+        #quiz-controls { display: flex; justify-content: center; gap: 15px; margin-top: 20px; }
+        
+        .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; grid-auto-rows: 1fr; }
+        .hero-btn {
+            width: 100%; padding: 10px; font-size: 1.1em;
+            border-radius: 12px; border: none; color: white; cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            height: 100%; box-sizing: border-box; min-height: 100px;
+        }
+        .hero-btn > span.title { font-size: 0.95em; font-weight: bold; margin-bottom: 4px; }
+        .hero-btn > span.desc { font-size: 0.6em; margin-bottom: auto; }
+        .hero-btn > span.stats { font-size: 0.55em; color: #ffeb3b; font-weight: bold; line-height: 1.3; margin-top: 6px; }
+
+        #btn-spidey { background-color: #e53935; box-shadow: 0 6px 0 #b71c1c; }
+        #btn-cap { background-color: #1565c0; box-shadow: 0 6px 0 #0d47a1; }
+        #btn-panther { background-color: #000000; box-shadow: 0 6px 0 #333333; }
+        #btn-hulk { background-color: #43a047; box-shadow: 0 6px 0 #1b5e20; }
+        #btn-ironman { background-color: #D84315; box-shadow: 0 6px 0 #BF360C; }
+        #btn-hawkeye { background-color: #8e24aa; box-shadow: 0 6px 0 #4a148c; }
+        #btn-wonderwoman { background-color: #FFB300; box-shadow: 0 6px 0 #FF8F00; }
+        #btn-thor { background-color: #757575; box-shadow: 0 6px 0 #424242; }
+
+        .hero-btn:active { transform: translateY(6px); box-shadow: 0 0 0 transparent !important; }
+
+        #game-header { font-size: 1.6em; font-weight: bold; color: #d84315; margin-bottom: 5px; text-align: left; padding-left: 15px; }
+        
+        #canvas-wrapper { position: relative; width: 100%; max-width: 1000px; margin: 0 auto; }
+        #game-canvas {
+            background-color: #37474F; border: 4px solid #263238; border-radius: 10px;
+            width: 100%; height: auto; aspect-ratio: 10 / 7; max-height: 55vh; 
+            object-fit: contain; display: block; touch-action: none;
+        }
+        
+        #controls-wrapper { 
+            display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto auto; 
+            gap: 5px; width: 100%; margin-top: 15px; box-sizing: border-box; touch-action: none; 
+        }
+        
+        .d-btn {
+            background-color: white; 
+            color: var(--hero-bg); 
+            border: 4px solid var(--hero-bg);
+            width: 75px; height: 75px; font-size: 2.2em; border-radius: 50%; 
+            box-shadow: 0 5px 0 var(--hero-shadow); 
+            display: flex; justify-content: center; align-items: center;
+            -webkit-tap-highlight-color: transparent; cursor: pointer;
+            font-family: Arial, sans-serif;
+        }
+        .d-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; background-color: #f5f5f5; }
+
+        .fire-btn {
+            background-color: var(--hero-bg); color: white; border: none;
+            width: 95px; height: 95px; font-size: 3.5em; border-radius: 50%; 
+            box-shadow: 0 6px 0 var(--hero-shadow); cursor: pointer;
+            display: flex; justify-content: center; align-items: center;
+            -webkit-tap-highlight-color: transparent; transition: background 0.1s;
+        }
+        .fire-btn:active { transform: translateY(6px); box-shadow: 0 0 0 transparent; }
+
+        .special-btn {
+            background-color: var(--hero-bg); color: white; border: none;
+            width: 75px; height: 75px; font-size: 2.2em; border-radius: 50%; 
+            box-shadow: 0 5px 0 var(--hero-shadow); display: flex; flex-direction: column; justify-content: center; align-items: center;
+            -webkit-tap-highlight-color: transparent; cursor: pointer; position: relative;
+        }
+        .special-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
+
+        #action-icon { transition: filter 0.1s; }
+
+        #btn-up { grid-column: 2; grid-row: 1; justify-self: center; }
+        #btn-left { grid-column: 1; grid-row: 2; justify-self: start; margin-left: 5px; } 
+        #btn-action { grid-column: 2; grid-row: 2; justify-self: center; } 
+        #btn-right { grid-column: 3; grid-row: 2; justify-self: end; margin-right: 5px; } 
+        #btn-down { grid-column: 2; grid-row: 3; justify-self: center; }
+        #btn-special { grid-column: 3; grid-row: 1; justify-self: center; }
+
+        .action-btn {
+            background-color: #ff9800; color: white; border: none; padding: 15px 30px; 
+            font-size: 1.3em; border-radius: 10px; margin-top: 10px; box-shadow: 0 4px 0 #e65100; cursor: pointer;
+            width: 100%;
+        }
+        .action-btn:active { transform: translateY(4px); box-shadow: 0 0 0 transparent !important; }
+        
+        .quiz-action-btn {
+            padding: 15px; font-size: 1.2em; border-radius: 10px; border: none; color: white; cursor: pointer; width: 48%;
+        }
+
+        .trophy-grid { display: flex; justify-content: center; font-size: 2.5em; margin: 20px 0; flex-wrap: wrap; gap: 10px;}
+        .trophy {
+            cursor: pointer; transition: all 0.4s ease; border-radius: 50%;
+            background: #f5f5f5; box-shadow: 0 5px 15px rgba(0,0,0,0.1); width: 65px; height: 65px;
+            display: flex; justify-content: center; align-items: center; -webkit-tap-highlight-color: transparent;
+        }
+        .trophy.selected {
+            background: #FFF9C4; box-shadow: 0 0 30px #FFEB3B, 0 0 60px #FF9800; transform: scale(1.2); border: 4px solid #FFC107;
+        }
+        .trophy.dimmed { opacity: 0.2; transform: scale(0.8); pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1 style="font-size: 2.5em; margin-bottom: 30px;">🦸‍♂️ Helden<br>Abenteuer! 🦸‍♂️</h1>
+        <button class="action-btn" style="background-color: #4CAF50; box-shadow: 0 6px 0 #388E3C; font-size: 2em; padding: 20px;" onclick="startApp()">▶️ SPIELEN!</button>
+    </div>
+
+    <h1>🦸‍♂️ Superhelden Quiz! 🦸‍♂️</h1>
+
+    <div id="quiz-container">
+        <div class="status-bar" id="question-number">Los geht's!</div>
+        <div class="big-score" id="score-display">0 / 5</div>
+        <div class="question" id="q-text">Lade Spiel...</div>
+        <div id="options-container"></div>
+        
+        <div id="quiz-controls" style="display:none;">
+            <button class="quiz-action-btn" id="btn-cancel-quiz" style="background-color: #9E9E9E; box-shadow: 0 4px 0 #616161;">Abbrechen</button>
+            <button class="quiz-action-btn" id="btn-next-question" style="background-color: #4CAF50; box-shadow: 0 4px 0 #388E3C;">Nächste Frage ➡️</button>
+        </div>
+    </div>
+
+    <div id="result-container">
+        <h2 id="result-title">Schade!</h2>
+        <p id="result-text" style="font-size: 1.3em;"></p>
+        <button class="action-btn" id="retry-btn" onclick="startQuiz()" style="background-color: #9E9E9E; box-shadow: 0 4px 0 #616161;">Quiz neu starten 🔄</button>
+        <button class="action-btn" id="unlock-btn" onclick="showSelectScreen()" style="display:none; background-color: #4CAF50; box-shadow: 0 4px 0 #388E3C; font-size: 1.4em;">🌟 Weiter zur Heldenwahl! 🌟</button>
+    </div>
+
+    <div id="select-container">
+        <h2>Wähle deinen Helden!</h2>
+        <div class="hero-grid">
+            <button class="hero-btn" id="btn-wonderwoman" onclick="startGame('wonderwoman')">
+                <span class="title">🌟 WONDER</span>
+                <span class="desc">Lasso-Wirbel</span>
+                <span class="stats">Tempo: 8/10 ⚡<br>Fähigkeit: 7/10 ⏳</span>
+            </button>
+            <button class="hero-btn" id="btn-ironman" onclick="startGame('ironman')">
+                <span class="title">🤖 IRON MAN</span>
+                <span class="desc">Laserstrahl</span>
+                <span class="stats">Tempo: 7/10 ⚡<br>Fähigkeit: 4/10 ⏳</span>
+            </button>
+            <button class="hero-btn" id="btn-spidey" onclick="startGame('spidey')">
+                <span class="title">🕷️ SPIDEY</span>
+                <span class="desc">Netz-Fallen</span>
+                <span class="stats">Tempo: 9/10 ⚡<br>Fähigkeit: 10/10 ⏳</span>
+            </button>
+            <button class="hero-btn" id="btn-hawkeye" onclick="startGame('hawkeye')">
+                <span class="title">🏹 HAWKEYE</span>
+                <span class="desc">Bogen-Schuss</span>
+                <span class="stats">Tempo: 9/10 ⚡<br>Fähigkeit: 8/10 ⏳</span>
+            </button>
+            <button class="hero-btn" id="btn-cap" onclick="startGame('cap')">
+                <span class="title">🛡️ CAPTAIN</span>
+                <span class="desc">Schild-Sturm</span>
+                <span class="stats">Tempo: 7/10 ⚡<br>Fähigkeit: 6/10 ⏳</span>
+            </button>
+            <button class="hero-btn" id="btn-hulk" onclick="startGame('hulk')">
+                <span class="title">🟢 HULK</span>
+                <span class="desc">Erdbeben</span>
+                <span class="stats">Tempo: 5/10 ⚡<br>Fähigkeit: 3/10 ⏳</span>
+            </button>
+            <button class="hero-btn" id="btn-thor" onclick="startGame('thor')">
+                <span class="title">⚡ THOR</span>
+                <span class="desc">Kettenblitz</span>
+                <span class="stats">Tempo: 2/10 ⚡<br>Fähigkeit: 1/10 ⏳</span>
+            </button>
+            <button class="hero-btn" id="btn-panther" onclick="startGame('panther')">
+                <span class="title">🐾 PANTHER</span>
+                <span class="desc">Vibranium-Krallen</span>
+                <span class="stats">Tempo: 8/10 ⚡<br>Fähigkeit: 10/10 ⏳</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="game-over-container">
+        <h2 id="go-title" style="font-size: 2em; margin-top: 0;"></h2>
+        <p id="go-text" style="font-size: 1.4em;"></p>
+        <button class="action-btn" id="btn-next-level" onclick="nextLevel()" style="background-color: #4CAF50; box-shadow: 0 4px 0 #388E3C; display:none;">Nächstes Level! 🚀</button>
+        <button class="action-btn" id="btn-retry-level" onclick="resetGamePhase(true)">Level neu starten 🎮</button>
+        <button class="action-btn" onclick="location.reload()" style="background-color: #9E9E9E; box-shadow: 0 4px 0 #616161;">Zurück zum Start 📝</button>
+    </div>
+
+    <div id="trophy-container">
+        <h2 style="font-size: 2em; color: #d84315;">Stadt gerettet! 🏆</h2>
+        <p style="font-size: 1.4em; font-weight: bold;">Wähle deine Sieger-Trophäe:</p>
+        
+        <div class="trophy-grid">
+            <div class="trophy" onclick="pickTrophy(this)">🕷️</div>
+            <div class="trophy" onclick="pickTrophy(this)">💪</div>
+            <div class="trophy" onclick="pickTrophy(this)">🔨</div>
+            <div class="trophy" onclick="pickTrophy(this)">🛡️</div>
+            <div class="trophy" onclick="pickTrophy(this)">🐾</div>
+            <div class="trophy" onclick="pickTrophy(this)">🤖</div>
+            <div class="trophy" onclick="pickTrophy(this)">🏹</div>
+            <div class="trophy" onclick="pickTrophy(this)">🌟</div>
+            <div class="trophy" onclick="pickTrophy(this)">⚡</div>
+        </div>
+        
+        <h1 id="win-message" style="display:none; font-size: 3em; color: #4CAF50; text-shadow: 2px 2px #388E3C; margin: 10px 0;">GEWONNEN! 🎉</h1>
+        <button class="action-btn" id="btn-final-retry" style="display:none; background-color: #9E9E9E; box-shadow: 0 4px 0 #616161;" onclick="location.reload()">Neues Spiel starten 🔄</button>
+    </div>
+
+    <div id="game-container">
+        <div id="game-header">Level 1</div>
+        <div id="canvas-wrapper">
+            <canvas id="game-canvas" width="1000" height="700"></canvas>
+        </div>
+        
+        <div id="controls-wrapper">
+            <button class="special-btn" id="btn-special" style="display:none;">🏹<span style="font-size: 0.3em; margin-top:-5px;">MAX</span></button>
+            <button class="d-btn" id="btn-up">▲</button>
+            <button class="d-btn" id="btn-left">◀</button>
+            <button class="fire-btn" id="btn-action">💥</button>
+            <button class="d-btn" id="btn-right">▶</button>
+            <button class="d-btn" id="btn-down">▼</button>
+        </div>
+    </div>
+
+    <script>
+        window.onerror = function(msg, url, line) {
+            const qText = document.getElementById('q-text');
+            if(qText) qText.innerText = "Fehler: " + msg + " auf Zeile " + line;
+        };
+
+        document.addEventListener('touchmove', function(e) {
+            if(document.getElementById('game-container').style.display === 'flex') { e.preventDefault(); }
+        }, { passive: false });
+
+        let audioCtx = null;
+        let musicState = 'none'; 
+        let nextNoteTime = 0;
+        let currentNote = 0;
+        let musicTimerID = null;
+
+        function initAudio() {
+            try {
+                if (!audioCtx) { 
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContext(); 
+                }
+                if (audioCtx && audioCtx.state === 'suspended') { 
+                    audioCtx.resume().then(() => {
+                        if (musicState !== 'none' && !musicTimerID) {
+                            nextNoteTime = audioCtx.currentTime + 0.05;
+                            scheduleMusic();
+                        }
+                    }); 
+                } else if (musicState !== 'none' && !musicTimerID) {
+                    nextNoteTime = audioCtx.currentTime + 0.05;
+                    scheduleMusic();
+                }
+            } catch (e) {}
+        }
+
+        function scheduleMusic() {
+            if (musicState === 'none' || !audioCtx) return;
+            while (nextNoteTime < audioCtx.currentTime + 0.1) {
+                playNote(currentNote, nextNoteTime);
+                nextNoteTime += 0.25; 
+                currentNote++;
+            }
+            musicTimerID = setTimeout(scheduleMusic, 50);
+        }
+
+        function playNote(noteIndex, time) {
+            if (musicState === 'quiz') {
+                let notes = [392.00, 440.00, 329.63, 392.00, 261.63, 329.63]; 
+                let freq = notes[noteIndex % notes.length];
+                let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
+                osc.type = 'square'; osc.frequency.setValueAtTime(freq, time);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                gain.gain.setValueAtTime(0, time); gain.gain.linearRampToValueAtTime(0.03, time + 0.05); 
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+                osc.start(time); osc.stop(time + 0.2);
+            } else if (musicState === 'relaxed') {
+                let notes = [261.63, 293.66, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66]; 
+                let freq = notes[noteIndex % notes.length];
+                let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(freq, time);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                gain.gain.setValueAtTime(0, time); 
+                gain.gain.linearRampToValueAtTime(0.1, time + 0.05); 
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+                osc.start(time); osc.stop(time + 0.3);
+            } else if (musicState === 'suspense') {
+                let notes = [130.81, 130.81, 146.83, 164.81, 164.81, 146.83]; 
+                let freq = notes[noteIndex % notes.length];
+                let osc = audioCtx.createOscillator(); let filter = audioCtx.createBiquadFilter(); let gain = audioCtx.createGain();
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, time);
+                filter.type = 'lowpass'; filter.frequency.setValueAtTime(600, time); filter.frequency.exponentialRampToValueAtTime(100, time + 0.2);
+                osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+                gain.gain.setValueAtTime(0.2, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+                osc.start(time); osc.stop(time + 0.2);
+            } else if (musicState === 'action') {
+                let notes = [65.41, 65.41, 65.41, 73.42, 65.41, 65.41, 77.78, 73.42]; 
+                let freq = notes[noteIndex % notes.length];
+                let osc = audioCtx.createOscillator(); let filter = audioCtx.createBiquadFilter(); let gain = audioCtx.createGain();
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, time);
+                filter.type = 'lowpass'; filter.frequency.setValueAtTime(800, time); filter.frequency.exponentialRampToValueAtTime(100, time + 0.2);
+                osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+                gain.gain.setValueAtTime(0.15, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+                osc.start(time); osc.stop(time + 0.2);
+            }
+        }
+
+        function setMusicState(state) {
+            if (musicState === state) return;
+            musicState = state;
+            if (state === 'none') {
+                if (musicTimerID) clearTimeout(musicTimerID);
+                musicTimerID = null;
+            } else {
+                if (audioCtx && audioCtx.state === 'running') {
+                    nextNoteTime = audioCtx.currentTime + 0.05;
+                    if (!musicTimerID) scheduleMusic();
+                }
+            }
+        }
+
+        function playSound(type) {
+            initAudio();
+            if (!audioCtx) return;
+            try {
+                let gain = audioCtx.createGain();
+                gain.connect(audioCtx.destination);
+                let now = audioCtx.currentTime;
+
+                if (type === 'web') {
+                    let bufferSize = Math.floor(audioCtx.sampleRate * 0.15); 
+                    let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    let data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                    let noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+                    let filter = audioCtx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 1000;
+                    noise.connect(filter); filter.connect(gain);
+                    gain.gain.setValueAtTime(0.5, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    noise.start(now); return; 
+                } else if (type === 'smash') {
+                    let bufferSize = Math.floor(audioCtx.sampleRate * 1.2); 
+                    let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    let data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                    let noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+                    let filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(80, now); filter.frequency.linearRampToValueAtTime(10, now + 1.2);
+                    let bassOsc = audioCtx.createOscillator(); bassOsc.type = 'sine'; bassOsc.frequency.setValueAtTime(40, now); bassOsc.frequency.exponentialRampToValueAtTime(10, now + 1.2); bassOsc.connect(gain);
+                    noise.connect(filter); filter.connect(gain);
+                    gain.gain.setValueAtTime(1.5, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 1.2);
+                    noise.start(now); bassOsc.start(now); bassOsc.stop(now + 1.2); return;
+                } else if (type === 'slash') {
+                    let bufferSize = Math.floor(audioCtx.sampleRate * 0.2); 
+                    let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    let data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                    let noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+                    let filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(5000, now); filter.frequency.exponentialRampToValueAtTime(500, now + 0.15); filter.Q.value = 5;
+                    noise.connect(filter); filter.connect(gain);
+                    gain.gain.setValueAtTime(0.8, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    noise.start(now); return;
+                } else if (type === 'shield') { 
+                    let osc1 = audioCtx.createOscillator(); let osc2 = audioCtx.createOscillator(); let osc3 = audioCtx.createOscillator();
+                    osc1.type = 'triangle'; osc1.frequency.setValueAtTime(3000, now); osc1.frequency.exponentialRampToValueAtTime(1000, now + 0.2);
+                    osc2.type = 'square'; osc2.frequency.setValueAtTime(1500, now); osc2.frequency.exponentialRampToValueAtTime(500, now + 0.25);
+                    osc3.type = 'sawtooth'; osc3.frequency.setValueAtTime(4500, now); osc3.frequency.exponentialRampToValueAtTime(2000, now + 0.15);
+                    osc1.connect(gain); osc2.connect(gain); osc3.connect(gain);
+                    gain.gain.setValueAtTime(0.5, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc1.start(now); osc1.stop(now + 0.3); osc2.start(now); osc2.stop(now + 0.3); osc3.start(now); osc3.stop(now + 0.3); return;
+                } else if (type === 'beam') {
+                    let bufferSize = Math.floor(audioCtx.sampleRate * 0.5); 
+                    let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    let data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                    let noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+                    let filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(400, now); filter.frequency.exponentialRampToValueAtTime(50, now + 0.5);
+                    noise.connect(filter); filter.connect(gain);
+                    gain.gain.setValueAtTime(0.8, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    noise.start(now); return;
+                } else if (type === 'bow') {
+                    let osc = audioCtx.createOscillator(); let filter = audioCtx.createBiquadFilter();
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(400, now); osc.frequency.exponentialRampToValueAtTime(50, now + 0.3); 
+                    filter.type = 'bandpass'; filter.frequency.setValueAtTime(2000, now); filter.frequency.exponentialRampToValueAtTime(100, now + 0.3); filter.Q.value = 5;
+                    osc.connect(filter); filter.connect(gain);
+                    gain.gain.setValueAtTime(1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3); return;
+                } else if (type === 'boss_shoot') {
+                    let osc = audioCtx.createOscillator();
+                    osc.type = 'square'; osc.frequency.setValueAtTime(300, now); osc.frequency.linearRampToValueAtTime(100, now + 0.2);
+                    osc.connect(gain); gain.gain.setValueAtTime(0.15, now); gain.gain.linearRampToValueAtTime(0, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.2); return;
+                } else if (type === 'victory_melody') {
+                    let osc = audioCtx.createOscillator(); osc.type = 'square'; osc.connect(gain);
+                    osc.frequency.setValueAtTime(261.6, now); osc.frequency.setValueAtTime(329.6, now + 0.15); 
+                    osc.frequency.setValueAtTime(392.0, now + 0.3); osc.frequency.setValueAtTime(523.2, now + 0.45); 
+                    gain.gain.setValueAtTime(0.2, now); gain.gain.setValueAtTime(0.2, now + 0.6); gain.gain.linearRampToValueAtTime(0, now + 1.2);
+                    osc.start(now); osc.stop(now + 1.2); return;
+                } else if (type === 'explosion') {
+                    let bufferSize = Math.floor(audioCtx.sampleRate * 0.4); 
+                    let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    let data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                    let noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+                    let filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(600, now); filter.frequency.exponentialRampToValueAtTime(10, now + 0.4);
+                    let bassOsc = audioCtx.createOscillator(); bassOsc.type = 'square'; bassOsc.frequency.setValueAtTime(100, now); bassOsc.frequency.exponentialRampToValueAtTime(10, now + 0.4); bassOsc.connect(gain);
+                    noise.connect(filter); filter.connect(gain);
+                    gain.gain.setValueAtTime(1.5, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    noise.start(now); bassOsc.start(now); bassOsc.stop(now + 0.4); return;
+                } else if (type === 'heavy_explosion') {
+                    let bufferSize = Math.floor(audioCtx.sampleRate * 0.8); 
+                    let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    let data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                    let noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+                    let filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(400, now); filter.frequency.exponentialRampToValueAtTime(10, now + 0.8);
+                    let bassOsc = audioCtx.createOscillator(); bassOsc.type = 'sawtooth'; bassOsc.frequency.setValueAtTime(80, now); bassOsc.frequency.exponentialRampToValueAtTime(5, now + 0.8); bassOsc.connect(gain);
+                    noise.connect(filter); filter.connect(gain);
+                    gain.gain.setValueAtTime(2.0, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+                    noise.start(now); bassOsc.start(now); bassOsc.stop(now + 0.8); return;
+                } else if (type === 'thunder') {
+                    let bufferSize = Math.floor(audioCtx.sampleRate * 1.5); 
+                    let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    let data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                    let noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+                    let filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; 
+                    filter.frequency.setValueAtTime(400, now); 
+                    filter.frequency.exponentialRampToValueAtTime(10, now + 1.5);
+                    let bassOsc = audioCtx.createOscillator(); bassOsc.type = 'sawtooth'; 
+                    bassOsc.frequency.setValueAtTime(60, now); 
+                    bassOsc.frequency.exponentialRampToValueAtTime(5, now + 1.5); 
+                    bassOsc.connect(gain);
+                    noise.connect(filter); filter.connect(gain);
+                    gain.gain.setValueAtTime(1.2, now); 
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
+                    noise.start(now); bassOsc.start(now); bassOsc.stop(now + 1.5); 
+                    
+                    let crackle = audioCtx.createBufferSource(); crackle.buffer = buffer;
+                    let hpFilter = audioCtx.createBiquadFilter(); hpFilter.type = 'highpass'; hpFilter.frequency.value = 3000;
+                    crackle.connect(hpFilter); hpFilter.connect(gain);
+                    crackle.start(now);
+                    return;
+                } else if (type === 'zap') {
+                    let osc = audioCtx.createOscillator();
+                    let gainNode = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(1000, now); 
+                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.2);
+                    osc.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    gainNode.gain.setValueAtTime(1.0, now); 
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                    return;
+                } else if (type === 'door') {
+                    let osc = audioCtx.createOscillator();
+                    let gainNode = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(800, now); 
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                    osc.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    gainNode.gain.setValueAtTime(0.3, now); 
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                    return;
+                }
+
+                let osc = audioCtx.createOscillator();
+                osc.connect(gain);
+
+                if (type === 'correct') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(600, now); osc.frequency.setValueAtTime(800, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now);
+                    gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3);
+                } else if (type === 'win') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.setValueAtTime(500, now + 0.1); osc.frequency.setValueAtTime(600, now + 0.2); osc.frequency.setValueAtTime(800, now + 0.3);
+                    gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.6);
+                    osc.start(now); osc.stop(now + 0.6);
+                } else if (type === 'lose') {
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.linearRampToValueAtTime(100, now + 0.5);
+                    gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.5);
+                    osc.start(now); osc.stop(now + 0.5);
+                }
+            } catch(e) {}
+        }
+
+        function startApp() {
+            document.getElementById('start-screen').style.display = 'none';
+            initAudio();
+            startQuiz();
+        }
+
+        const questionPool = [
+            { emoji: "🤖", q: "Wer hat einen leuchtenden Kreis auf der Brust?", options: ["Batman", "Iron Man", "Hulk"], correct: 1 },
+            { emoji: "🕷️", q: "Woher kommen Spideys Netze?", options: ["Handgelenke", "Schuhe", "Ohren"], correct: 0 },
+            { emoji: "🦅", q: "Welcher Held hat gute Augen wie ein Falke?", options: ["Hawkeye", "Hulk", "Spidey"], correct: 0 },
+            { emoji: "🐱", q: "Aus welchem Material ist Black Panthers Anzug?", options: ["Stahl", "Vibranium", "Leder"], correct: 1 },
+            { emoji: "🔴", q: "Welche Farbe hat Iron Mans Rüstung hauptsächlich?", options: ["Grün", "Rot & Gold", "Schwarz"], correct: 1 },
+            { emoji: "🟢", q: "Welche Farbe hat der Hulk?", options: ["Blau", "Grün", "Gelb"], correct: 1 },
+            { emoji: "🕷️", q: "Wer schwingt an Netzen durch die Stadt?", options: ["Spidey", "Batman", "Hulk"], correct: 0 },
+            { emoji: "💪", q: "Ist der Hulk stark oder schwach?", options: ["Schwach", "Bisschen stark", "Mega stark!"], correct: 2 },
+            { emoji: "😡", q: "Was macht der Hulk, wenn er wütend ist?", options: ["Haut alles kaputt", "Isst ein Eis", "Geht schlafen"], correct: 0 },
+            { emoji: "🛡️", q: "Woraus besteht Captain Americas Schild?", options: ["Holz", "Vibranium", "Gummi"], correct: 1 },
+            { emoji: "⚡", q: "Was hat Thor in der Hand?", options: ["Einen Besen", "Zauberstab", "Einen Hammer"], correct: 2 },
+            { emoji: "🐈‍⬛", q: "Welches Tier ist das Symbol von Black Panther?", options: ["Panther", "Tiger", "Löwe"], correct: 0 },
+            { emoji: "🌍", q: "Aus welchem Land kommt Black Panther?", options: ["Wakanda", "Amerika", "Asien"], correct: 0 },
+            { emoji: "🔥", q: "Was kommt bei Iron Man aus den Schuhen?", options: ["Wasser", "Sand", "Feuer"], correct: 2 },
+            { emoji: "🏹", q: "Welche Waffe nutzt Hawkeye?", options: ["Pistole", "Pfeil und Bogen", "Schwert"], correct: 1 },
+            { emoji: "⚡", q: "Wer ist der schnellste Superheld?", options: ["The Flash", "Hulk", "Batman"], correct: 0 },
+            { emoji: "🌊", q: "Welcher Held lebt unter Wasser?", options: ["Aquaman", "Iron Man", "Spidey"], correct: 0 },
+            { emoji: "🦸‍♀️", q: "Wer hat ein magisches Lasso der Wahrheit?", options: ["Wonder Woman", "Black Widow", "Tante May"], correct: 0 },
+            { emoji: "🦇", q: "Wo wohnt Batman?", options: ["Gotham City", "New York", "Wakanda"], correct: 0 },
+            { emoji: "🛡️", q: "Wer ist der mutige Anführer der Avengers?", options: ["Captain America", "Spidey", "Groot"], correct: 0 },
+            { emoji: "🐜", q: "Welcher Held kann winzig schrumpfen und riesig wachsen?", options: ["Ant-Man", "Thor", "Hulk"], correct: 0 },
+            { emoji: "🦸‍♂️", q: "Wer kommt vom Planeten Krypton?", options: ["Superman", "Batman", "Spidey"], correct: 0 },
+            { emoji: "🦅", q: "Welcher Held hat mechanische Flügel wie ein Vogel?", options: ["Falcon", "Hulk", "Iron Man"], correct: 0 },
+            { emoji: "🕷️", q: "Wie heißt Spidey mit echtem Namen?", options: ["Peter Parker", "Bruce Wayne", "Clark Kent"], correct: 0 },
+            { emoji: "🔨", q: "Welche Kraft nutzt Thors Hammer?", options: ["Wasser", "Blitze", "Feuer"], correct: 1 },
+            { emoji: "⚡", q: "Wer ist der Donnergott?", options: ["Thor", "Loki", "Iron Man"], correct: 0 },
+            { emoji: "🌟", q: "Wer nennt sich Star-Lord?", options: ["Peter Parker", "Peter Quill", "Peter Pan"], correct: 1 },
+            { emoji: "🕸️", q: "Wer ist Spideys bester Freund in den Filmen?", options: ["Ned", "Harry", "Flash"], correct: 0 },
+            { emoji: "🚀", q: "Welcher Waschbär liebt große Waffen?", options: ["Groot", "Rocket", "Drax"], correct: 1 },
+            { emoji: "🌳", q: "Welcher Baum kann nur 'Ich bin...' sagen?", options: ["Groot", "Woody", "Korg"], correct: 0 },
+            { emoji: "👁️", q: "Welcher Held trägt eine Augenklappe?", options: ["Nick Fury", "Captain America", "Odin"], correct: 0 },
+            { emoji: "🦸‍♀️", q: "Welche Superheldin leuchtet hell und fliegt durchs All?", options: ["Captain Marvel", "Black Widow", "Gamora"], correct: 0 },
+            { emoji: "🛡️", q: "Wer ist Caps bester Freund aus der Vergangenheit?", options: ["Bucky (Winter Soldier)", "Sam (Falcon)", "Tony Stark"], correct: 0 },
+            { emoji: "🔮", q: "Wer nutzt einen magischen Umhang, der von selbst fliegt?", options: ["Doctor Strange", "Loki", "Thor"], correct: 0 },
+            { emoji: "✨", q: "Was bewacht Vision auf seiner Stirn?", options: ["Einen Infinity-Stein", "Einen Diamanten", "Ein Pflaster"], correct: 0 }
+        ];
+
+        let currentQuestions = []; let currentQuestionIndex = 0; let score = 0;
+        let isPlaying = false; let animationFrameId;
+
+        function startQuiz() {
+            setMusicState('quiz');
+            document.getElementById('game-over-container').style.display = 'none';
+            document.getElementById('result-container').style.display = 'none';
+            document.getElementById('quiz-container').style.display = 'block';
+            
+            score = 0; currentQuestionIndex = 0; updateScoreDisplay();
+            let shuffled = [...questionPool].sort(() => 0.5 - Math.random());
+            currentQuestions = shuffled.slice(0, 5);
+            showQuestion();
+        }
+
+        function showQuestion() {
+            document.getElementById('question-number').innerText = "Frage " + (currentQuestionIndex + 1) + " von 5";
+            let q = currentQuestions[currentQuestionIndex];
+            
+            if (!q.shuffled) {
+                let mappedOpts = q.options.map((text, i) => ({ text, isCorrect: i === q.correct }));
+                for (let i = mappedOpts.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [mappedOpts[i], mappedOpts[j]] = [mappedOpts[j], mappedOpts[i]];
+                }
+                q.options = mappedOpts.map(o => o.text);
+                q.correct = mappedOpts.findIndex(o => o.isCorrect);
+                q.shuffled = true; 
+            }
+
+            document.getElementById('q-text').innerText = q.emoji + " " + q.q;
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            document.getElementById('quiz-controls').style.display = 'none';
+            
+            q.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn'; btn.innerText = option; 
+                btn.onclick = () => { selectAnswer(index, btn); };
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(selectedIndex, btnElement) {
+            initAudio(); 
+            const optionsContainer = document.getElementById('options-container');
+            const buttons = optionsContainer.getElementsByClassName('option-btn');
+            
+            for(let b of buttons) {
+                b.onclick = null;
+                b.style.opacity = '0.6';
+            }
+            
+            btnElement.style.opacity = '1';
+            const correctIndex = currentQuestions[currentQuestionIndex].correct;
+            
+            if (selectedIndex === correctIndex) {
+                score++; playSound('correct');
+                btnElement.style.backgroundColor = '#4CAF50';
+                btnElement.style.boxShadow = '0 4px 0 #388E3C';
+            } else {
+                playSound('wrong');
+                btnElement.style.backgroundColor = '#F44336';
+                btnElement.style.boxShadow = '0 4px 0 #D32F2F';
+                
+                buttons[correctIndex].style.opacity = '1';
+                buttons[correctIndex].style.backgroundColor = '#4CAF50';
+                buttons[correctIndex].style.boxShadow = '0 4px 0 #388E3C';
+            }
+            
+            updateScoreDisplay();
+            
+            const controls = document.getElementById('quiz-controls');
+            controls.style.display = 'flex';
+            
+            const nextBtn = document.getElementById('btn-next-question');
+            if (currentQuestionIndex < 4) {
+                nextBtn.innerText = "Nächste Frage ➡️";
+                nextBtn.onclick = () => {
+                    currentQuestionIndex++;
+                    showQuestion();
+                };
+            } else {
+                nextBtn.innerText = "Zum Ergebnis 🏁";
+                nextBtn.onclick = () => {
+                    currentQuestionIndex++;
+                    endQuiz();
+                };
+            }
+            
+            document.getElementById('btn-cancel-quiz').onclick = () => {
+                startQuiz(); 
+            };
+        }
+
+        function updateScoreDisplay() { document.getElementById('score-display').innerText = score + " / 5"; }
+
+        function endQuiz() {
+            setMusicState('none');
+            document.getElementById('quiz-container').style.display = 'none';
+            document.getElementById('result-container').style.display = 'block';
+            
+            if (score === 5) {
+                document.getElementById('result-title').innerText = "Perfekt! 🌟";
+                document.getElementById('result-title').style.color = "#4CAF50";
+                document.getElementById('result-text').innerText = "Du hast alle 5 Fragen richtig! Wähle deinen Helden.";
+                document.getElementById('unlock-btn').style.display = 'inline-block';
+                document.getElementById('retry-btn').style.display = 'none';
+                playSound('win');
+            } else {
+                document.getElementById('result-title').innerText = "Schade! 💥";
+                document.getElementById('result-title').style.color = "#F44336";
+                document.getElementById('result-text').innerText = `Du hast ${score} von 5 richtig. Du brauchst aber alle 5! Versuch es nochmal.`;
+                document.getElementById('unlock-btn').style.display = 'none';
+                document.getElementById('retry-btn').style.display = 'inline-block';
+            }
+        }
+
+        function showSelectScreen() {
+            document.getElementById('result-container').style.display = 'none';
+            document.getElementById('select-container').style.display = 'block';
+        }
+
+        function pickTrophy(element) {
+            playSound('victory_melody');
+            document.querySelectorAll('.trophy').forEach(t => { t.classList.remove('selected'); t.classList.add('dimmed'); });
+            element.classList.remove('dimmed'); element.classList.add('selected');
+            document.getElementById('win-message').style.display = 'block';
+            document.getElementById('btn-final-retry').style.display = 'inline-block';
+        }
+
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let heroType = ''; 
+        let heroColor = '#1976d2'; let heroShadowColor = '#0d47a1';
+        let player = { x: 100, y: 350, radius: 25, speed: 2.5, vx: 0, vy: 0, angle: 0 };
+        let goal = { x: 930, y: 350, radius: 30, locked: false, carriedBy: null, hidden: false };
+        
+        let enemies = []; let projectiles = []; let buildings = []; let bossProjectiles = [];
+        let droppedKeys = []; 
+        
+        let isActionPressed = false; let isSpecialPressed = false; let screenShake = 0;
+        let smashActive = false; let smashRadius = 0;
+        let groundCracks = []; 
+        let pantherSlashActive = false; let pantherSlashLife = 0;
+        
+        let hawkeyeSpecialUsed = false;
+        let hawkeyeShootingTriple = false;
+        let hawkeyeKills = 0;
+        
+        let thorBolts = [];
+
+        let capDashLife = 0;
+        let shieldBuffLife = 0;
+
+        let actionAnimTimer = 0; 
+        const MAX_ANIM_TIME = 50; 
+
+        let currentLevel = 1;
+        let maxLevel = 10; 
+        let energy = 100;
+        let energyRegen = 0.35; 
+        const maxEnergy = 100;
+        let savedLevelData = null;
+        let inputKeys = { up: false, down: false, left: false, right: false };
+
+        function checkHawkeyeKill() {
+            if (heroType === 'hawkeye' && hawkeyeSpecialUsed) {
+                hawkeyeKills++;
+                let btnSpec = document.getElementById('btn-special');
+                if (hawkeyeKills >= 10) {
+                    hawkeyeSpecialUsed = false;
+                    hawkeyeKills = 0;
+                    btnSpec.style.filter = 'none';
+                    btnSpec.innerHTML = '🏹<span style="font-size: 0.3em; margin-top:-5px;">MAX</span>';
+                } else {
+                    btnSpec.innerHTML = `🏹<span style="font-size: 0.3em; margin-top:-5px;">${hawkeyeKills}/10</span>`;
+                }
+            }
+        }
+
+        function distPointToSegment(px, py, x1, y1, x2, y2) {
+            let l2 = (x2-x1)*(x2-x1) + (y2-y1)*(y2-y1);
+            if (l2 == 0) return Math.hypot(px-x1, py-y1);
+            let t = ((px-x1)*(x2-x1) + (py-y1)*(y2-y1)) / l2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(px - (x1 + t*(x2-x1)), py - (y1 + t*(y2-y1)));
+        }
+
+        function generateRandomBuildings(count) {
+            let genBuildings = [];
+            for (let i = 0; i < count; i++) {
+                let bx = 250 + Math.random() * (canvas.width - 450); 
+                let by = 50 + Math.random() * (canvas.height - 200);
+                let bw = 30 + Math.random() * 40; 
+                let bh = 80 + Math.random() * 120; 
+                genBuildings.push({ x: bx, y: by, w: bw, h: bh });
+            }
+            return genBuildings;
+        }
+
+        function generateLevelData() {
+            buildings = []; enemies = []; bossProjectiles = []; droppedKeys = [];
+            goal = { x: 930, y: 350, radius: 30, locked: false, carriedBy: null, hidden: false };
+            player.hasKey = false;
+            
+            document.getElementById('game-header').innerText = "Level " + currentLevel;
+            
+            if (currentLevel === 1) {
+                buildings = [ 
+                    { x: 250, y: 0, w: 40, h: 150 },     { x: 250, y: 202, w: 40, h: 498 }, 
+                    { x: 500, y: 0, w: 40, h: 500 },     { x: 500, y: 552, w: 40, h: 148 }, 
+                    { x: 750, y: 0, w: 40, h: 300 },     { x: 750, y: 352, w: 40, h: 348 }  
+                ];
+                enemies.push({ x: 270, y: 176, radius: 20, speed: 0, vx: 0, vy: 0, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 520, y: 526, radius: 20, speed: 0, vx: 0, vy: 0, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 770, y: 326, radius: 20, speed: 0, vx: 0, vy: 0, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                goal.locked = true; 
+                goal.x = 900; goal.y = 350; 
+            } 
+            else if (currentLevel === 2) {
+                buildings = [];
+                enemies.push({ x: 200, y: 100, radius: 20, speed: 2.5, vx: 0, vy: 1, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 350, y: 600, radius: 20, speed: 2.5, vx: 0, vy: -1, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 500, y: 100, radius: 20, speed: 2.5, vx: 0, vy: 1, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 650, y: 600, radius: 20, speed: 2.5, vx: 0, vy: -1, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 800, y: 100, radius: 20, speed: 2.5, vx: 0, vy: 1, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 950, y: 600, radius: 20, speed: 2.5, vx: 0, vy: -1, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                goal.locked = false; 
+                goal.x = 930; goal.y = 350;
+            }
+            else if (currentLevel === 3) {
+                buildings = [
+                    { x: 350, y: 310, w: 30, h: 80 },
+                    { x: 550, y: 310, w: 30, h: 80 },
+                    { x: 750, y: 310, w: 30, h: 80 }
+                ]; 
+                
+                enemies.push({
+                    x: 410, y: 350, radius: 22, speed: 1.4, vx: 0, vy: -1,
+                    webbed: false, dead: false, tracking: true, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0,
+                    forcedMoves: [{vx: 0, vy: -1, time: 100}, {vx: -1, vy: 0, time: 60}], hasKey: false, phantomTimer: 0
+                });
+                enemies.push({
+                    x: 610, y: 350, radius: 22, speed: 1.4, vx: 0, vy: 1,
+                    webbed: false, dead: false, tracking: true, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0,
+                    forcedMoves: [{vx: 0, vy: 1, time: 100}, {vx: -1, vy: 0, time: 60}], hasKey: false, phantomTimer: 0
+                });
+                enemies.push({
+                    x: 810, y: 350, radius: 22, speed: 1.4, vx: 0, vy: -1,
+                    webbed: false, dead: false, tracking: true, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0,
+                    forcedMoves: [{vx: 0, vy: -1, time: 100}, {vx: -1, vy: 0, time: 60}], hasKey: false, phantomTimer: 0
+                });
+            }
+            else if (currentLevel === 4) {
+                buildings = [
+                    { x: 200, y: 300, w: 40, h: 100 }, 
+                    { x: 800, y: 0, w: 30, h: 200 },   
+                    { x: 800, y: 200, w: 60, h: 30 },
+                    { x: 860, y: 200, w: 140, h: 30, isDoor: true, locked: true }
+                ]; 
+                goal.hidden = false; 
+                goal.locked = false; 
+                goal.x = 900; goal.y = 100;
+
+                for (let i = 0; i < 15; i++) {
+                    let rx, ry;
+                    do {
+                        rx = 350 + Math.random() * 600;
+                        ry = 50 + Math.random() * 600;
+                    } while (rx > 780 && ry < 220); 
+                    
+                    enemies.push({
+                        x: rx, y: ry,
+                        radius: 15, speed: 0.6 + Math.random() * 0.4, 
+                        vx: Math.random() > 0.5 ? 1 : -1, vy: Math.random() > 0.5 ? 1 : -1,
+                        webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0
+                    });
+                }
+                let luckyRobot = enemies[Math.floor(Math.random() * enemies.length)];
+                luckyRobot.hasKey = true;
+            }
+            else if (currentLevel === 5) {
+                buildings = []; 
+                let splittingBoss = { x: 850, y: 350, radius: 35, speed: 0.8, vx: -1, vy: 0, webbed: false, dead: false, tracking: true, isBoss: true, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 2, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 };
+                enemies.push(splittingBoss); 
+                goal.locked = true;
+                goal.x = 930; goal.y = 350;
+            }
+            else if (currentLevel === 6) {
+                buildings = [
+                    { x: 450, y: 50, w: 100, h: 600 }, 
+                    { x: 150, y: 300, w: 700, h: 100 }  
+                ];
+                enemies.push({ x: 300, y: 150, radius: 24, speed: 1.5, vx: 0, vy: 0, webbed: false, dead: false, tracking: false, isBoss: true, hp: 2, maxHp: 2, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 700, y: 150, radius: 24, speed: 1.5, vx: 0, vy: 0, webbed: false, dead: false, tracking: false, isBoss: true, hp: 2, maxHp: 2, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 700, y: 550, radius: 24, speed: 1.5, vx: 0, vy: 0, webbed: false, dead: false, tracking: false, isBoss: true, hp: 2, maxHp: 2, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                goal.locked = true; 
+                goal.x = 930; goal.y = 350;
+            }
+            else if (currentLevel === 7) {
+                buildings = [
+                    { x: 200, y: 100, w: 600, h: 30 },
+                    { x: 200, y: 570, w: 600, h: 30 },
+                    { x: 200, y: 100, w: 30, h: 350 },
+                    { x: 770, y: 250, w: 30, h: 350 },
+                    
+                    { x: 350, y: 250, w: 300, h: 30 },
+                    { x: 350, y: 420, w: 300, h: 30 },
+                    { x: 350, y: 250, w: 30, h: 100 }, 
+                    { x: 620, y: 350, w: 30, h: 100 }  
+                ];
+                
+                let spawnData = [
+                    { x: 100, y: 100, moves: [{vx: 0, vy: 1, time: 190}, {vx: 1, vy: 0, time: 80}, {vx: 0, vy: -1, time: 140}, {vx: 1, vy: 0, time: 120}, {vx: 0, vy: 1, time: 75}] },
+                    { x: 900, y: 100, moves: [{vx: -1, vy: 0, time: 90}, {vx: 0, vy: 1, time: 200}, {vx: -1, vy: 0, time: 110}, {vx: 0, vy: -1, time: 75}] },
+                    { x: 100, y: 600, moves: [{vx: 0, vy: -1, time: 60}, {vx: 1, vy: 0, time: 80}, {vx: 0, vy: -1, time: 140}, {vx: 1, vy: 0, time: 120}, {vx: 0, vy: 1, time: 75}] },
+                    { x: 900, y: 600, moves: [{vx: 0, vy: -1, time: 200}, {vx: -1, vy: 0, time: 90}, {vx: 0, vy: 1, time: 150}, {vx: -1, vy: 0, time: 110}, {vx: 0, vy: -1, time: 75}] }
+                ];
+                
+                for (let i = 0; i < 4; i++) {
+                    enemies.push({
+                        x: spawnData[i].x, y: spawnData[i].y,
+                        radius: 20, speed: 2.0, 
+                        vx: 0, vy: 0,
+                        webbed: false, dead: false, tracking: true, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: spawnData[i].moves, hasKey: false, phantomTimer: 0
+                    });
+                }
+                let boss = { x: 50, y: 350, radius: 32, speed: 0.8, vx: 0, vy: 0, webbed: false, dead: false, tracking: true, isBoss: true, hp: 3, maxHp: 3, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 };
+                enemies.push(boss); goal.locked = true; goal.carriedBy = boss;
+            }
+            else if (currentLevel === 8) {
+                buildings = []; 
+                for (let i = 0; i < 5; i++) {
+                    enemies.push({
+                        x: 750, y: 100 + i * 125,
+                        radius: 18, speed: 1.5, 
+                        vx: -1, vy: 0,
+                        webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0
+                    });
+                }
+                let boss = { x: 880, y: 350, radius: 35, speed: 2.0, vx: 0, vy: 1, webbed: false, dead: false, tracking: false, isBoss: true, hp: 5, maxHp: 5, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 };
+                enemies.push(boss); goal.locked = true; goal.carriedBy = boss;
+            }
+            else if (currentLevel === 9) {
+                buildings = [
+                    { x: 450, y: 200, w: 100, h: 300 }
+                ];
+                
+                enemies.push({ x: 650, y: 200, radius: 18, speed: 0.6, vx: -1, vy: 1, webbed: false, dead: false, tracking: true, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 650, y: 300, radius: 18, speed: 0.6, vx: -1, vy: -1, webbed: false, dead: false, tracking: true, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                
+                enemies.push({ x: 650, y: 400, radius: 18, speed: 0.6, vx: 0, vy: 1, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                enemies.push({ x: 650, y: 500, radius: 18, speed: 0.6, vx: 0, vy: -1, webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 });
+                
+                let boss = { x: 800, y: 350, radius: 38, speed: 0.3, vx: -1, vy: 1, webbed: false, dead: false, tracking: true, isBoss: true, hp: 4, maxHp: 4, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, shootTimer: 180, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 };
+                enemies.push(boss); goal.locked = true; goal.carriedBy = boss;
+            }
+            else if (currentLevel === 10) {
+                buildings = generateRandomBuildings(Math.floor(Math.random() * 2) + 1); 
+                for (let i = 0; i < 3; i++) {
+                    enemies.push({
+                        x: 350 + Math.random() * 500, y: 50 + Math.random() * 600,
+                        radius: 18, speed: 0.4 + Math.random() * 0.25, 
+                        vx: Math.random() > 0.5 ? 1 : -1, vy: Math.random() > 0.5 ? 1 : -1,
+                        webbed: false, dead: false, tracking: false, isBoss: false, hp: 1, maxHp: 1, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0
+                    });
+                }
+                let boss = { x: 800, y: 350, radius: 38, speed: 0.3, vx: -1, vy: 1, webbed: false, dead: false, tracking: true, isBoss: true, hp: 4, maxHp: 4, smashHit: false, lassoTied: false, splitLevel: 0, hasSplit: false, shootTimer: 180, stunTimer: 0, spinAngle: 0, forcedMoves: [], hasKey: false, phantomTimer: 0 };
+                enemies.push(boss); goal.locked = true; goal.carriedBy = boss;
+            }
+            
+            savedLevelData = {
+                buildings: JSON.parse(JSON.stringify(buildings)),
+                enemies: JSON.parse(JSON.stringify(enemies))
+            };
+        }
+
+        function restoreLevelData() {
+            buildings = JSON.parse(JSON.stringify(savedLevelData.buildings));
+            enemies = JSON.parse(JSON.stringify(savedLevelData.enemies));
+            bossProjectiles = []; droppedKeys = [];
+            goal = { x: 930, y: 350, radius: 30, locked: false, carriedBy: null, hidden: false };
+            player.hasKey = false;
+            
+            if (currentLevel === 1) goal.x = 900; 
+            if (currentLevel === 4) goal.x = 900; goal.y = 100;
+            
+            if (currentLevel >= 6 && currentLevel !== 7 || currentLevel === 1 || currentLevel === 5 || currentLevel === 3) {
+                goal.locked = true;
+                if(currentLevel >= 6 && currentLevel !== 7) {
+                    let boss = enemies.find(e => e.isBoss);
+                    if(boss) goal.carriedBy = boss;
+                }
+            } else if (currentLevel === 7) {
+                goal.locked = true;
+                let boss = enemies.find(e => e.isBoss);
+                if(boss) goal.carriedBy = boss;
+            }
+        }
+
+        function resetGamePhase(isRetry = false) {
+            document.getElementById('game-over-container').style.display = 'none';
+            document.getElementById('trophy-container').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+            
+            document.getElementById('btn-retry-level').style.backgroundColor = '#9E9E9E';
+            document.getElementById('btn-retry-level').style.boxShadow = '0 4px 0 #616161';
+            
+            if (currentLevel === 7) {
+                player.x = canvas.width / 2;
+                player.y = canvas.height / 2;
+            } else {
+                player.x = 100; 
+                player.y = canvas.height / 2;
+            }
+            player.vx = 0; player.vy = 0; player.angle = 0;
+            player.hasKey = false;
+            
+            energy = maxEnergy; 
+            projectiles = []; smashActive = false; smashRadius = 0; screenShake = 0; actionAnimTimer = 0; groundCracks = [];
+            pantherSlashActive = false; pantherSlashLife = 0; bossProjectiles = []; droppedKeys = [];
+            capDashLife = 0; shieldBuffLife = 0; 
+            inputKeys = { up: false, down: false, left: false, right: false };
+            
+            hawkeyeSpecialUsed = false;
+            hawkeyeShootingTriple = false;
+            thorBolts = [];
+
+            if(heroType === 'hawkeye') {
+                player.speed = 3.4;
+                energyRegen = 1.30; 
+                hawkeyeKills = 0;
+                const btnSpec = document.getElementById('btn-special');
+                btnSpec.style.display = 'flex';
+                btnSpec.style.filter = 'none';
+                btnSpec.innerHTML = '🏹<span style="font-size: 0.3em; margin-top:-5px;">MAX</span>';
+            } else {
+                document.getElementById('btn-special').style.display = 'none';
+                
+                if (heroType === 'spidey') { player.speed = 3.4; energyRegen = 2.25; } 
+                else if (heroType === 'panther') { player.speed = 3.1; energyRegen = 2.25; } 
+                else if (heroType === 'cap') { player.speed = 2.8; energyRegen = 0.8; } 
+                else if (heroType === 'ironman') { player.speed = 2.8; energyRegen = 0.55; }
+                else if (heroType === 'hulk') { player.speed = 2.2; energyRegen = 0.4; } 
+                else if (heroType === 'wonderwoman') { player.speed = 3.0; energyRegen = 0.8; }
+                else if (heroType === 'thor') { player.speed = 1.4; energyRegen = 0.12; } 
+                else { player.speed = 2.5; energyRegen = 1.0; }
+            }
+            
+            if (!isRetry) generateLevelData();
+            else restoreLevelData();
+            
+            if (currentLevel === 1 || currentLevel === 2) setMusicState('relaxed');
+            else if (currentLevel === 3 || currentLevel === 4) setMusicState('suspense');
+            else if (currentLevel >= 6 || currentLevel === 5) setMusicState('action');
+            else setMusicState('none');
+            
+            isPlaying = true; animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function nextLevel() { currentLevel++; resetGamePhase(false); }
+
+        function startGame(selectedHero) {
+            heroType = selectedHero; currentLevel = 1; 
+            
+            document.getElementById('select-container').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex'; 
+            document.getElementById('game-container').style.flexDirection = 'column'; 
+            
+            const actionBtn = document.getElementById('btn-action');
+            if(heroType === 'spidey') { 
+                actionBtn.innerHTML = '<span id="action-icon">🕸️</span>'; heroColor = '#e53935'; heroShadowColor = '#b71c1c'; 
+            } else if(heroType === 'cap') { 
+                actionBtn.innerHTML = '<span id="action-icon">🛡️</span>'; heroColor = '#1565c0'; heroShadowColor = '#0d47a1'; 
+            } else if(heroType === 'panther') { 
+                actionBtn.innerHTML = '<span id="action-icon">🐾</span>'; heroColor = '#000000'; heroShadowColor = '#333333'; 
+            } else if(heroType === 'ironman') { 
+                actionBtn.innerHTML = '<span id="action-icon">🤖</span>'; heroColor = '#F57C00'; heroShadowColor = '#E65100'; 
+            } else if(heroType === 'hawkeye') { 
+                actionBtn.innerHTML = '<span id="action-icon">🏹</span>'; heroColor = '#8e24aa'; heroShadowColor = '#4a148c'; 
+            } else if(heroType === 'wonderwoman') { 
+                actionBtn.innerHTML = '<span id="action-icon">🌟</span>'; heroColor = '#FFB300'; heroShadowColor = '#FF8F00'; 
+            } else if(heroType === 'thor') { 
+                actionBtn.innerHTML = '<span id="action-icon">⚡</span>'; heroColor = '#757575'; heroShadowColor = '#424242'; 
+            } else { 
+                actionBtn.innerHTML = '<span id="action-icon">💪</span>'; heroColor = '#43a047'; heroShadowColor = '#1b5e20'; 
+            }
+            
+            document.documentElement.style.setProperty('--hero-bg', heroColor);
+            document.documentElement.style.setProperty('--hero-shadow', heroShadowColor);
+            
+            resetGamePhase(false);
+        }
+
+        function triggerAction() {
+            if (energy < maxEnergy || actionAnimTimer > 0 || capDashLife > 0) return;
+            actionAnimTimer = (heroType === 'hawkeye') ? 15 : MAX_ANIM_TIME; 
+            energy = 0; 
+            enemies.forEach(e => e.smashHit = false);
+
+            if (heroType === 'cap') {
+                playSound('shield');
+                let target = null;
+                let minDist = Infinity;
+                enemies.forEach(e => {
+                    if (!e.webbed && !e.dead) {
+                        let dist = Math.hypot(e.x - player.x, e.y - player.y);
+                        if (dist < minDist) { minDist = dist; target = e; }
+                    }
+                });
+                if (target) {
+                    player.angle = Math.atan2(target.y - player.y, target.x - player.x);
+                }
+                capDashLife = 12; 
+                shieldBuffLife = 90; 
+            }
+            else if (heroType === 'ironman') {
+                playSound('beam');
+                let speed = 4; 
+                projectiles.push({ x: player.x, y: player.y, vx: Math.cos(player.angle) * speed, vy: Math.sin(player.angle) * speed, type: 'ironman_laser', homing: true, history: [] });
+            }
+        }
+
+        function triggerSpecial() {
+            if (heroType !== 'hawkeye' || hawkeyeSpecialUsed || actionAnimTimer > 0) return;
+            hawkeyeSpecialUsed = true;
+            hawkeyeKills = 0;
+            hawkeyeShootingTriple = true;
+            actionAnimTimer = 15;
+            let btnSpec = document.getElementById('btn-special');
+            btnSpec.style.filter = 'grayscale(100%) opacity(50%)';
+            btnSpec.innerHTML = '🏹<span style="font-size: 0.3em; margin-top:-5px;">0/10</span>';
+        }
+
+        function hasLineOfSight(x1, y1, x2, y2) {
+            let dist = Math.sqrt((x2-x1)*(x2-x1) + (y2-y1)*(y2-y1));
+            let steps = Math.ceil(dist / 10); 
+            for(let i=1; i<steps; i++) {
+                let tx = x1 + (x2-x1)*(i/steps); let ty = y1 + (y2-y1)*(i/steps);
+                if(buildings.some(b => tx > b.x && tx < b.x + b.w && ty > b.y && ty < b.y + b.h)) return false;
+            }
+            return true;
+        }
+
+        function resolveWallCollision(obj, isEnemy) {
+            buildings.forEach(b => {
+                let testX = obj.x; let testY = obj.y;
+                if (obj.x < b.x) testX = b.x; else if (obj.x > b.x + b.w) testX = b.x + b.w;
+                if (obj.y < b.y) testY = b.y; else if (obj.y > b.y + b.h) testY = b.y + b.h;
+                
+                let distX = obj.x - testX; let distY = obj.y - testY;
+                let distance = Math.sqrt((distX*distX) + (distY*distY));
+                
+                if (distance < obj.radius) {
+                    let overlap = obj.radius - distance;
+                    if(distance === 0) { obj.y -= overlap; return; }
+                    obj.x += (distX / distance) * overlap; obj.y += (distY / distance) * overlap;
+                    if(isEnemy) { obj.vx *= -1; obj.vy *= -1; }
+                }
+            });
+        }
+
+        function endGame(won) {
+            isPlaying = false;
+            setMusicState('none');
+            document.getElementById('game-container').style.display = 'none';
+            
+            if(won) {
+                playSound('win');
+                if (currentLevel < maxLevel) { 
+                    document.getElementById('game-over-container').style.display = 'block';
+                    const goTitle = document.getElementById('go-title'); const goText = document.getElementById('go-text');
+                    const btnNext = document.getElementById('btn-next-level'); const btnRetry = document.getElementById('btn-retry-level');
+                    
+                    goTitle.innerText = "Level " + currentLevel + " Geschafft! 🎉"; goTitle.style.color = "#4CAF50";
+                    goText.innerText = "Klasse gemacht! Bereit für die nächste Herausforderung?";
+                    btnNext.style.display = 'inline-block'; btnRetry.style.display = 'none';
+                } else {
+                    document.getElementById('trophy-container').style.display = 'block';
+                }
+            } else {
+                playSound('lose');
+                document.getElementById('game-over-container').style.display = 'block';
+                const goTitle = document.getElementById('go-title'); const goText = document.getElementById('go-text');
+                const btnNext = document.getElementById('btn-next-level'); const btnRetry = document.getElementById('btn-retry-level');
+                
+                goTitle.innerText = "Oh nein! 💥"; goTitle.style.color = "#F44336";
+                goText.innerText = "Ein Roboter oder Schuss hat dich erwischt! Versuch dieses Level nochmal.";
+                btnNext.style.display = 'none'; 
+                
+                btnRetry.style.display = 'inline-block';
+                btnRetry.style.backgroundColor = '#FF9800';
+                btnRetry.style.boxShadow = '0 4px 0 #E65100';
+            }
+        }
+
+        function generateCracks(x, y) {
+            groundCracks = [];
+            for (let i = 0; i < 6; i++) {
+                let angle = Math.random() * Math.PI * 2;
+                let length = 40 + Math.random() * 50;
+                groundCracks.push({
+                    startX: x,
+                    startY: y,
+                    endX: x + Math.cos(angle) * length,
+                    endY: y + Math.sin(angle) * length
+                });
+            }
+        }
+
+        function drawCity(ctx) {
+            ctx.fillStyle = '#37474F'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = "#455A64"; 
+            ctx.lineWidth = 10; 
+            ctx.strokeRect(0, 0, canvas.width, canvas.height);
+
+            buildings.forEach(b => {
+                if (b.isDoor) {
+                    ctx.fillStyle = "#5D4037"; 
+                    ctx.fillRect(b.x, b.y, b.w, b.h);
+                    ctx.lineWidth = 2; ctx.strokeStyle = "#3E2723"; ctx.strokeRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
+                    ctx.fillStyle = "#FFC107";
+                    ctx.beginPath(); ctx.arc(b.x + b.w/2, b.y + b.h/2, 8, 0, Math.PI*2); ctx.fill();
+                    ctx.fillStyle = "#000";
+                    ctx.beginPath(); ctx.arc(b.x + b.w/2, b.y + b.h/2 + 2, 3, 0, Math.PI*2); ctx.fill();
+                } else {
+                    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
+                    ctx.fillStyle = "#546E7A"; ctx.fillRect(b.x, b.y, b.w, b.h);
+                    ctx.lineWidth = 4; ctx.strokeStyle = "#37474F"; ctx.strokeRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
+                    
+                    if (b.w >= 40 && b.h > 50) {
+                        ctx.fillStyle = "#78909C"; ctx.beginPath(); ctx.arc(b.x + b.w/2, b.y + b.h/2, 15, 0, Math.PI*2); ctx.fill();
+                        ctx.fillStyle = "white"; ctx.font = "bold 14px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                        ctx.fillText("H", b.x + b.w/2, b.y + b.h/2);
+                    }
+                }
+            });
+            
+            if (groundCracks.length > 0) {
+                ctx.strokeStyle = "#212121"; ctx.lineWidth = 4;
+                groundCracks.forEach(c => {
+                    ctx.beginPath(); ctx.moveTo(c.startX, c.startY); ctx.lineTo(c.endX, c.endY); ctx.stroke();
+                });
+            }
+            
+            droppedKeys.forEach(k => {
+                ctx.fillStyle = "#FFC107";
+                ctx.beginPath(); ctx.arc(k.x, k.y, 10, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "white"; ctx.font = "14px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                ctx.fillText("🔑", k.x, k.y);
+            });
+        }
+
+        function drawMedal(ctx, x, y) {
+            ctx.fillStyle = "#D32F2F"; ctx.fillRect(x - 10, y - 40, 6, 30);
+            ctx.fillStyle = "white"; ctx.fillRect(x - 4, y - 40, 8, 30);
+            ctx.fillStyle = "#1976D2"; ctx.fillRect(x + 4, y - 40, 6, 30);
+            
+            let time = Date.now();
+            let glow = Math.abs(Math.sin(time / 300)) * 15 + 5;
+            ctx.shadowColor = "#FFD700"; ctx.shadowBlur = glow;
+            ctx.fillStyle = "#FFC107";
+            ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI*2); ctx.fill();
+            ctx.shadowBlur = 0;
+            
+            ctx.strokeStyle = "#FF8F00"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(x, y, 15, 0, Math.PI*2); ctx.stroke();
+            
+            ctx.fillStyle = "#FFF3E0"; ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText("1", x, y);
+
+            if (goal.locked && (currentLevel === 1 || currentLevel === 5 || currentLevel === 3 || currentLevel === 6 || currentLevel === 7 || currentLevel === 8 || currentLevel === 9 || currentLevel === 10)) {
+                ctx.strokeStyle = "rgba(244, 67, 54, 0.8)";
+                ctx.lineWidth = 4;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath(); ctx.arc(x, y, 32, 0, Math.PI*2); ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+
+        function drawPokal(ctx, x, y) {
+            let time = Date.now();
+            let glow = Math.abs(Math.sin(time / 300)) * 20 + 10;
+            
+            ctx.shadowColor = "#FFD700"; ctx.shadowBlur = glow;
+            ctx.fillStyle = "rgba(255, 215, 0, 0.2)";
+            ctx.beginPath(); ctx.arc(x, y, 45, 0, Math.PI*2); ctx.fill();
+            
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "#FFB300"; 
+            ctx.fillRect(x - 25, y + 15, 50, 10);
+            ctx.fillRect(x - 15, y + 25, 30, 10);
+            
+            ctx.beginPath(); ctx.arc(x, y - 5, 22, 0, Math.PI); ctx.fill();
+            
+            ctx.strokeStyle = "#FFB300"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(x - 22, y - 15, 12, 0, Math.PI*2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(x + 22, y - 15, 12, 0, Math.PI*2); ctx.stroke();
+            
+            ctx.font = "30px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.shadowColor = "white"; ctx.shadowBlur = 10;
+            ctx.fillText("⭐", x, y - 15);
+            ctx.shadowBlur = 0;
+        }
+
+        function drawSpidey(ctx) {
+            ctx.fillStyle = "#1976D2"; 
+            ctx.beginPath(); ctx.arc(-14, 0, 12, 0, Math.PI*2); ctx.fill(); 
+            
+            if (actionAnimTimer > 0) {
+                if (actionAnimTimer > MAX_ANIM_TIME / 2) {
+                    ctx.fillStyle = "#D32F2F"; ctx.fillRect(4, -25, 8, 25);
+                    ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(8, -27, 5, 0, Math.PI*2); ctx.fill();
+                } else {
+                    ctx.fillStyle = "#D32F2F"; ctx.fillRect(4, -35, 8, 35);
+                    ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(8, -38, 5, 0, Math.PI*2); ctx.fill();
+                }
+            } else {
+                ctx.beginPath(); ctx.arc(14, 0, 12, 0, Math.PI*2); ctx.fill(); 
+            }
+
+            ctx.fillStyle = "#D32F2F"; ctx.fillRect(-12, -10, 24, 20); 
+            ctx.fillStyle = "#d32f2f"; ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI*2); ctx.fill(); 
+            
+            ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 1;
+            for(let i=0; i<8; i++) {
+                ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(i*Math.PI/4)*17, Math.sin(i*Math.PI/4)*17); ctx.stroke();
+            }
+            ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI*2); ctx.stroke();
+            
+            ctx.fillStyle = "white"; ctx.strokeStyle = "black"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(-6, -4, 5, 10, -Math.PI/5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(6, -4, 5, 10, Math.PI/5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        }
+
+        function drawHulk(ctx) {
+            ctx.fillStyle = "#2E7D32";
+            if (actionAnimTimer > 0) {
+                if (actionAnimTimer > MAX_ANIM_TIME / 2) {
+                    ctx.beginPath(); ctx.arc(-20, -25, 20, 0, Math.PI*2); ctx.fill(); 
+                    ctx.beginPath(); ctx.arc(20, -25, 20, 0, Math.PI*2); ctx.fill(); 
+                    ctx.fillRect(-22, -20, 44, 30); 
+                } else {
+                    ctx.beginPath(); ctx.arc(-30, -5, 24, 0, Math.PI*2); ctx.fill(); 
+                    ctx.beginPath(); ctx.arc(30, -5, 24, 0, Math.PI*2); ctx.fill(); 
+                    ctx.fillRect(-30, -25, 60, 40); 
+                }
+            } else {
+                ctx.beginPath(); ctx.arc(-22, 0, 18, 0, Math.PI*2); ctx.fill(); 
+                ctx.beginPath(); ctx.arc(22, 0, 18, 0, Math.PI*2); ctx.fill(); 
+                ctx.fillRect(-22, -18, 44, 36); 
+            }
+            
+            ctx.fillStyle = "#4CAF50"; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "#212121";
+            ctx.beginPath(); ctx.arc(0, -15, 16, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-12, -10, 12, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(12, -10, 12, 0, Math.PI*2); ctx.fill();
+
+            ctx.lineWidth = 4; ctx.strokeStyle = "black";
+            ctx.beginPath(); ctx.moveTo(-18, -8); ctx.lineTo(-4, -2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(18, -8); ctx.lineTo(4, -2); ctx.stroke();
+            
+            ctx.fillStyle = "black";
+            ctx.beginPath(); ctx.arc(-8, 2, 3, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(8, 2, 3, 0, Math.PI*2); ctx.fill();
+            
+            ctx.fillStyle = "white"; ctx.fillRect(-7, 10, 14, 6);
+            ctx.strokeStyle = "black"; ctx.lineWidth = 1; ctx.strokeRect(-7, 10, 14, 6);
+            ctx.beginPath(); ctx.moveTo(-7, 13); ctx.lineTo(7, 13); ctx.stroke(); 
+        }
+
+        function drawCap(ctx) {
+            ctx.fillStyle = "#1565C0"; 
+            ctx.beginPath(); ctx.arc(-14, 0, 12, 0, Math.PI*2); ctx.fill(); 
+            ctx.beginPath(); ctx.arc(14, 0, 12, 0, Math.PI*2); ctx.fill(); 
+
+            ctx.fillStyle = "#1565C0"; ctx.fillRect(-12, -10, 24, 20); 
+            ctx.fillStyle = "#1565C0"; ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI*2); ctx.fill(); 
+            
+            ctx.fillStyle = "#FFCCBC"; ctx.beginPath(); ctx.arc(0, 5, 12, 0, Math.PI); ctx.fill();
+            ctx.fillStyle = "white"; ctx.strokeStyle = "black"; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(-5, 0, 4, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(5, 0, 4, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            
+            ctx.fillStyle = "white"; ctx.font = "bold 12px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText("A", 0, -8);
+        }
+
+        function drawPanther(ctx) {
+            ctx.fillStyle = "#212121"; 
+            ctx.beginPath(); ctx.arc(-14, 0, 12, 0, Math.PI*2); ctx.fill(); 
+            
+            if (actionAnimTimer > 0) {
+                ctx.fillStyle = "#212121"; ctx.fillRect(-10, -35, 6, 35); ctx.fillRect(4, -35, 6, 35);
+                ctx.fillStyle = "#E0E0E0"; 
+                ctx.beginPath(); ctx.moveTo(-10, -35); ctx.lineTo(-7, -45); ctx.lineTo(-4, -35); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(4, -35); ctx.lineTo(7, -45); ctx.lineTo(10, -35); ctx.fill();
+            } else {
+                ctx.beginPath(); ctx.arc(14, 0, 12, 0, Math.PI*2); ctx.fill(); 
+            }
+
+            ctx.fillStyle = "#212121"; ctx.fillRect(-12, -10, 24, 20); 
+            ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI*2); ctx.fill(); 
+            
+            ctx.beginPath(); ctx.moveTo(-12, -10); ctx.lineTo(-16, -24); ctx.lineTo(-4, -15); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(12, -10); ctx.lineTo(16, -24); ctx.lineTo(4, -15); ctx.fill();
+            
+            ctx.strokeStyle = "#9E9E9E"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, 12, Math.PI/4, Math.PI*0.75); ctx.stroke();
+            
+            ctx.fillStyle = "white"; ctx.strokeStyle = "#E040FB"; ctx.lineWidth = 1;
+            ctx.shadowColor = "#E040FB"; ctx.shadowBlur = 5;
+            ctx.beginPath(); ctx.ellipse(-6, -4, 4, 8, -Math.PI/4, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(6, -4, 4, 8, Math.PI/4, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        function drawIronMan(ctx) {
+            ctx.fillStyle = "#B71C1C"; 
+            
+            if (actionAnimTimer > 0) {
+                if (actionAnimTimer > MAX_ANIM_TIME / 2) {
+                    ctx.beginPath(); ctx.arc(-14, 0, 12, 0, Math.PI*2); ctx.fill();
+                    ctx.fillRect(4, -25, 8, 25); 
+                    ctx.fillStyle = "#00B0FF"; ctx.beginPath(); ctx.arc(8, -27, 6, 0, Math.PI*2); ctx.fill();
+                } else {
+                    ctx.beginPath(); ctx.arc(-14, 0, 12, 0, Math.PI*2); ctx.fill();
+                    ctx.fillRect(4, -35, 8, 35);
+                    ctx.fillStyle = "#00B0FF"; ctx.beginPath(); ctx.arc(8, -38, 7, 0, Math.PI*2); ctx.fill();
+                }
+            } else {
+                ctx.beginPath(); ctx.arc(-14, 0, 12, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(14, 0, 12, 0, Math.PI*2); ctx.fill(); 
+            }
+            
+            ctx.fillStyle = "#B71C1C"; ctx.fillRect(-12, -10, 24, 20); 
+            
+            ctx.fillStyle = "#00B0FF"; ctx.shadowColor = "#00B0FF"; ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
+
+            ctx.fillStyle = "#B71C1C"; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI*2); ctx.fill();
+            
+            ctx.fillStyle = "#FFCA28"; 
+            ctx.beginPath(); ctx.moveTo(-10, -5); ctx.lineTo(10, -5); ctx.lineTo(8, 12); ctx.lineTo(-8, 12); ctx.fill();
+            
+            ctx.fillStyle = "white"; ctx.shadowColor = "#00B0FF"; ctx.shadowBlur = 5;
+            ctx.fillRect(-7, -2, 4, 3); ctx.fillRect(3, -2, 4, 3);
+            ctx.shadowBlur = 0;
+        }
+
+        function drawHawkeye(ctx) {
+            ctx.fillStyle = "#4A148C"; 
+            ctx.beginPath(); ctx.arc(-14, 0, 12, 0, Math.PI*2); ctx.fill(); 
+            ctx.beginPath(); ctx.arc(14, 0, 12, 0, Math.PI*2); ctx.fill(); 
+            
+            if (actionAnimTimer > 0) {
+                if (actionAnimTimer > 7) { 
+                    ctx.fillStyle = "#7B1FA2"; ctx.fillRect(4, -25, 8, 25);
+                    ctx.strokeStyle = "#8D6E63"; ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.arc(8, -25, 15, -Math.PI/1.5, Math.PI/1.5); ctx.stroke();
+                    ctx.strokeStyle = "white"; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(0, -38); ctx.lineTo(8, -25); ctx.lineTo(0, -12); ctx.stroke();
+                } else {
+                    ctx.fillStyle = "#7B1FA2"; ctx.fillRect(4, -25, 8, 25);
+                    ctx.strokeStyle = "#8D6E63"; ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.arc(8, -25, 15, -Math.PI/2, Math.PI/2); ctx.stroke();
+                    ctx.strokeStyle = "white"; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(8, -40); ctx.lineTo(8, -10); ctx.stroke();
+                }
+            } else {
+                ctx.strokeStyle = "#8D6E63"; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(14, -10); ctx.lineTo(14, 10); ctx.stroke();
+            }
+
+            ctx.fillStyle = "#4A148C"; ctx.fillRect(-12, -10, 24, 20); 
+            ctx.fillStyle = "#FFCCBC"; ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI*2); ctx.fill(); 
+            
+            ctx.fillStyle = "#8E24AA";
+            ctx.beginPath(); ctx.arc(0, -5, 17, 0, Math.PI, true); ctx.fill();
+            ctx.fillRect(-17, -5, 34, 5);
+
+            ctx.fillStyle = "white"; ctx.strokeStyle = "black"; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.ellipse(-6, -2, 4, 2, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(6, -2, 4, 2, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        }
+
+        function drawWonderWoman(ctx) {
+            ctx.fillStyle = "#FFCCBC";
+            ctx.beginPath(); ctx.arc(-14, 0, 12, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(14, 0, 12, 0, Math.PI*2); ctx.fill();
+            
+            ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 4; 
+            ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-10, 0); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(18, 0); ctx.stroke();
+
+            ctx.fillStyle = "#D32F2F"; ctx.fillRect(-12, -10, 24, 20); 
+            ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI*2); ctx.fill();
+
+            ctx.strokeStyle = "#FBC02D"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-8, -4); ctx.lineTo(-4, 2); ctx.lineTo(0, -2); ctx.lineTo(4, 2); ctx.lineTo(8, -4); ctx.stroke();
+
+            ctx.fillStyle = "#212121"; ctx.beginPath(); ctx.arc(0, -5, 15, 0, Math.PI*2); ctx.fill(); 
+            ctx.fillStyle = "#FFCCBC"; ctx.beginPath(); ctx.arc(0, 5, 12, 0, Math.PI); ctx.fill(); 
+
+            ctx.strokeStyle = "#FBC02D"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-12, 5); ctx.lineTo(0, 10); ctx.lineTo(12, 5); ctx.stroke();
+            ctx.fillStyle = "#D32F2F"; ctx.beginPath(); ctx.arc(0, 8, 2, 0, Math.PI*2); ctx.fill(); 
+
+            ctx.fillStyle = "white"; ctx.strokeStyle = "black"; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.ellipse(-5, 0, 3, 2, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(5, 0, 3, 2, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        }
+
+        function drawThor(ctx) {
+            ctx.fillStyle = "#B71C1C";
+            ctx.beginPath(); ctx.arc(0, 10, 18, Math.PI, 0); ctx.fill();
+            ctx.fillRect(-18, 10, 36, 15);
+
+            ctx.fillStyle = "#FFCCBC";
+            ctx.beginPath(); ctx.arc(-15, 0, 10, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(15, 0, 10, 0, Math.PI*2); ctx.fill();
+
+            ctx.fillStyle = "#78909C"; ctx.fillRect(-13, -10, 26, 22); 
+            ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI*2); ctx.fill();
+            
+            ctx.fillStyle = "#455A64";
+            ctx.beginPath(); ctx.arc(-6, -2, 4, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(6, -2, 4, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-6, 8, 4, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(6, 8, 4, 0, Math.PI*2); ctx.fill();
+
+            if (actionAnimTimer > 0) {
+                ctx.save();
+                ctx.translate(25, -20); 
+                ctx.scale(2.5, 2.5); 
+                ctx.rotate(Math.PI / 4);
+                ctx.fillStyle = "#5D4037"; ctx.fillRect(-2, -15, 4, 30); 
+                ctx.shadowColor = "#00E5FF"; ctx.shadowBlur = 15;
+                ctx.fillStyle = "white"; ctx.fillRect(-10, -22, 20, 14);
+                ctx.restore();
+            } else {
+                ctx.save();
+                ctx.translate(15, 5);
+                ctx.fillStyle = "#5D4037"; ctx.fillRect(-2, -10, 4, 20); 
+                ctx.fillStyle = "#9E9E9E"; ctx.fillRect(-8, -15, 16, 10);
+                ctx.restore();
+            }
+
+            ctx.fillStyle = "#FFCCBC"; ctx.beginPath(); ctx.arc(0, -5, 12, 0, Math.PI*2); ctx.fill(); 
+            ctx.fillStyle = "#9E9E9E"; ctx.beginPath(); ctx.arc(0, -8, 12, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = "white";
+            ctx.beginPath(); ctx.moveTo(-10, -8); ctx.lineTo(-20, -15); ctx.lineTo(-12, -2); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(10, -8); ctx.lineTo(20, -15); ctx.lineTo(12, -2); ctx.fill();
+
+            ctx.fillStyle = "white"; ctx.strokeStyle = "black"; ctx.lineWidth = 1;
+            if (actionAnimTimer > 0) {
+                ctx.fillStyle = "#00E5FF"; 
+                ctx.shadowColor = "#00E5FF"; ctx.shadowBlur = 5;
+            }
+            ctx.beginPath(); ctx.ellipse(-4, -2, 3, 2, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(4, -2, 3, 2, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        function drawShield(ctx, x, y, rotation) {
+            ctx.save(); ctx.translate(x, y); ctx.rotate(rotation);
+            ctx.fillStyle = "#D32F2F"; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "#1565C0"; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "white"; ctx.font = "10px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText("⭐", 0, 0);
+            ctx.restore();
+        }
+
+        function drawRobot(ctx, e) {
+            ctx.save(); ctx.translate(e.x, e.y);
+            
+            if (e.isBoss && e.hp > 0 && !e.dead && !e.webbed) {
+                if (e.maxHp > 1) { 
+                    let barW = 48;
+                    ctx.fillStyle = "black";
+                    ctx.fillRect(-barW/2, -e.radius - 20, barW, 8);
+                    ctx.fillStyle = "#FF1744";
+                    let segW = (barW - (e.maxHp - 1) * 2) / e.maxHp;
+                    for(let i=0; i<e.hp; i++) {
+                        ctx.fillRect(-barW/2 + 1 + i*(segW + 2), -e.radius - 19, segW, 6);
+                    }
+                }
+            }
+
+            let robotRot = 0;
+            if (e.stunTimer > 0) robotRot = e.spinAngle;
+            else if (e.forcedMoves && e.forcedMoves.length > 0) robotRot = Math.atan2(e.vy, e.vx) + Math.PI/2;
+            else if (e.tracking && !e.webbed && !e.dead && !e.lassoTied) robotRot = Math.atan2(e.vy, e.vx) + Math.PI/2;
+            else if (!e.webbed && !e.dead && !e.lassoTied) robotRot = Math.sin(Date.now() / 100) * 0.1;
+            
+            ctx.rotate(robotRot);
+
+            if (e.webbed) {
+                ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(0, 0, e.radius + 5, 0, Math.PI*2); ctx.fill();
+                ctx.strokeStyle = "#B0BEC5"; ctx.lineWidth = 2;
+                for(let i=0; i<4; i++) {
+                    ctx.beginPath(); ctx.ellipse(0, 0, e.radius-2, e.radius+3, i*Math.PI/4, 0, Math.PI*2); ctx.stroke();
+                }
+            } else if (!e.dead) {
+                let bodyColor = "#90A4AE"; let trackColor = "#B0BEC5"; let eyeColor = "#2196F3"; let hasSpikes = false;
+
+                if (currentLevel === 2 || currentLevel === 1) { bodyColor = "#607D8B"; trackColor = "#78909C"; eyeColor = "#FFC107"; }
+                else if (currentLevel === 3) { bodyColor = "#455A64"; trackColor = "#546E7A"; eyeColor = "#FF9800"; hasSpikes = true; } 
+                else if (currentLevel === 4) { bodyColor = "#795548"; trackColor = "#8D6E63"; eyeColor = "#FFFFFF"; hasSpikes = false; } 
+                else if (currentLevel === 5) { bodyColor = "#4A148C"; trackColor = "#7B1FA2"; eyeColor = "#00E5FF"; hasSpikes = true; } 
+                else if (currentLevel === 6) { bodyColor = "#263238"; trackColor = "#37474F"; eyeColor = "#F44336"; hasSpikes = true; } 
+                else if (currentLevel === 7) { bodyColor = "#000000"; trackColor = "#212121"; eyeColor = "#FF0000"; hasSpikes = true; }
+                else if (currentLevel >= 8) { bodyColor = "#212121"; trackColor = "#000000"; eyeColor = "#FF0000"; hasSpikes = true;}
+
+                if (e.isBoss && currentLevel >= 6) {
+                    bodyColor = "#311B92"; trackColor = "#4527A0"; eyeColor = "#E040FB"; hasSpikes = true;
+                    if (e.hp / e.maxHp <= 0.75) { bodyColor = "#4527A0"; eyeColor = "#FF9800"; }
+                    if (e.hp / e.maxHp <= 0.25) { bodyColor = "#512DA8"; eyeColor = "#FF1744"; }
+                }
+
+                ctx.fillStyle = trackColor;
+                ctx.fillRect(-e.radius-4, -e.radius+5, 8, e.radius*2-10); 
+                ctx.fillRect(e.radius-4, -e.radius+5, 8, e.radius*2-10);  
+                
+                ctx.fillStyle = bodyColor; ctx.fillRect(-e.radius, -e.radius, e.radius*2, e.radius*2); 
+                
+                if (e.isBoss && e.hp < e.maxHp && e.maxHp > 1) {
+                    ctx.strokeStyle = "#000"; ctx.lineWidth = 5;
+                    ctx.beginPath(); ctx.moveTo(-20, -20); ctx.lineTo(-5, -5); ctx.lineTo(15, -25); ctx.stroke();
+                    if(e.hp <= e.maxHp * 0.75) {
+                        ctx.beginPath(); ctx.moveTo(5, 5); ctx.lineTo(25, 15); ctx.stroke();
+                        ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(18, -15, 12, 0, Math.PI*2); ctx.fill();
+                    }
+
+                    if (e.hp <= e.maxHp * 0.25) {
+                        ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(-5, 5, 20, 0, Math.PI*2); ctx.fill();
+                        ctx.strokeStyle = "#FFEB3B"; ctx.lineWidth = 2;
+                        ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(-5, 15); ctx.lineTo(5, -5); ctx.stroke();
+                        ctx.strokeStyle = "#2196F3";
+                        ctx.beginPath(); ctx.moveTo(-10, 10); ctx.lineTo(0, -10); ctx.lineTo(10, 5); ctx.stroke();
+                        ctx.fillStyle = "#FF3D00";
+                        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-30, 20); ctx.lineTo(-15, 30); ctx.fill();
+                        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(35, 15); ctx.lineTo(25, -5); ctx.fill();
+                        ctx.fillStyle = "#FFC107";
+                        ctx.beginPath(); ctx.moveTo(-5, 5); ctx.lineTo(-20, 20); ctx.lineTo(-10, 25); ctx.fill();
+                        ctx.fillStyle = "#000"; ctx.fillRect(-e.radius-6, -e.radius+5, 12, e.radius*2-10);
+                    }
+                }
+
+                if (hasSpikes) {
+                    ctx.fillStyle = "#B0BEC5";
+                    ctx.beginPath(); ctx.moveTo(-e.radius, 0); ctx.lineTo(-e.radius-10, -5); ctx.lineTo(-e.radius-10, 5); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(e.radius, 0); ctx.lineTo(e.radius+10, -5); ctx.lineTo(e.radius+10, 5); ctx.fill();
+                    if (currentLevel >= 6 || e.isBoss) ctx.fillStyle = e.isBoss ? "#E040FB" : "#F44336"; 
+                    if (currentLevel === 5) ctx.fillStyle = "#00E5FF";
+                }
+
+                ctx.fillStyle = "#9E9E9E"; ctx.beginPath(); ctx.arc(0, 0, e.radius-4, 0, Math.PI*2); ctx.fill();
+                
+                if (!(e.isBoss && e.hp <= e.maxHp * 0.25 && e.maxHp > 1)) {
+                    ctx.fillStyle = eyeColor; 
+                    ctx.shadowColor = eyeColor; ctx.shadowBlur = (e.tracking || e.isBoss) ? 25 : 10;
+                    ctx.fillRect(-10, -5, 20, 8); ctx.shadowBlur = 0; 
+                    ctx.strokeStyle = "black"; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -e.radius-8); ctx.stroke();
+                    ctx.fillStyle = eyeColor; ctx.beginPath(); ctx.arc(0, -e.radius-8, 3, 0, Math.PI*2); ctx.fill();
+                } else {
+                    ctx.strokeStyle = "black"; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(-5, -5); ctx.lineTo(-15, 10); ctx.lineTo(-12, 18); ctx.stroke();
+                    ctx.fillStyle = eyeColor; 
+                    ctx.beginPath(); ctx.arc(-12, 18, 4, 0, Math.PI*2); ctx.fill();
+                }
+
+                if (e.lassoTied) {
+                    ctx.strokeStyle = "#FBC02D"; ctx.lineWidth = 3; ctx.shadowColor = "#FBC02D"; ctx.shadowBlur = 10;
+                    for(let i=0; i<3; i++) {
+                        ctx.beginPath(); ctx.ellipse(0, -e.radius/2 + i*(e.radius/2), e.radius+5, e.radius-2, 0, 0, Math.PI*2); ctx.stroke();
+                    }
+                    ctx.shadowBlur = 0;
+                }
+            }
+            
+            // NEU: Thor Stun Animation
+            if (e.stunTimer > 0) {
+                ctx.strokeStyle = Math.random() > 0.5 ? "#FFFFFF" : "#00E5FF";
+                ctx.lineWidth = 2 + Math.random() * 3;
+                ctx.beginPath();
+                for (let s = 0; s < 6; s++) {
+                    let angle = Math.random() * Math.PI * 2;
+                    let rIn = e.radius - 5;
+                    let rOut = e.radius + 10 + Math.random() * 15;
+                    ctx.moveTo(Math.cos(angle) * rIn, Math.sin(angle) * rIn);
+                    ctx.lineTo(Math.cos(angle) * rOut, Math.sin(angle) * rOut);
+                }
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            if (!isPlaying) return;
+            
+            if (heroType === 'cap') {
+                if (shieldBuffLife > 0 && capDashLife <= 0) {
+                    player.speed = 4.0; 
+                } else {
+                    player.speed = 2.8;
+                }
+            }
+
+            if (capDashLife > 0) {
+                capDashLife--;
+                let dashSpeed = 15;
+                player.vx = Math.cos(player.angle) * dashSpeed;
+                player.vy = Math.sin(player.angle) * dashSpeed;
+
+                enemies.forEach(e => {
+                    if (!e.webbed && !e.dead) {
+                        let dist = Math.hypot(e.x - player.x, e.y - player.y);
+                        if (dist < player.radius + e.radius + 15) {
+                            if (e.isBoss) {
+                                if (!e.smashHit) { 
+                                    e.hp--; e.smashHit = true; 
+                                    if(e.hp <= 0) { e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound(e.maxHp > 1 ? 'heavy_explosion' : 'explosion'); } else playSound('smash'); 
+                                }
+                            } else {
+                                e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound('explosion');
+                            }
+                            let pAngle = Math.atan2(e.y - player.y, e.x - player.x);
+                            e.vx = Math.cos(pAngle) * 8; e.vy = Math.sin(pAngle) * 8;
+                        }
+                    }
+                });
+            } else {
+                let dx = 0; let dy = 0;
+                if (inputKeys.up) dy -= 1;
+                if (inputKeys.down) dy += 1;
+                if (inputKeys.left) dx -= 1;
+                if (inputKeys.right) dx += 1;
+
+                if (dx !== 0 || dy !== 0) {
+                    let len = Math.sqrt(dx*dx + dy*dy);
+                    player.vx = (dx / len) * player.speed;
+                    player.vy = (dy / len) * player.speed;
+                    if(actionAnimTimer === 0) {
+                        player.angle = Math.atan2(player.vy, player.vx); 
+                    }
+                } else {
+                    player.vx = 0; player.vy = 0;
+                }
+            }
+
+            player.x += player.vx; player.y += player.vy;
+            
+            if (player.x < player.radius + 5) player.x = player.radius + 5;
+            if (player.x > canvas.width - player.radius - 5) player.x = canvas.width - player.radius - 5;
+            if (player.y < player.radius + 5) player.y = player.radius + 5; 
+            if (player.y > canvas.height - player.radius - 5) player.y = canvas.height - player.radius - 5;
+
+            resolveWallCollision(player, false);
+
+            if (shieldBuffLife > 0) shieldBuffLife--;
+
+            if (actionAnimTimer > 0) {
+                actionAnimTimer--;
+                let triggerFrame = (heroType === 'hawkeye') ? 14 : Math.floor(MAX_ANIM_TIME / 2);
+                
+                if (actionAnimTimer === triggerFrame) {
+                    if (heroType === 'spidey') {
+                        playSound('web');
+                        let speed = 8;
+                        projectiles.push({ x: player.x, y: player.y, vx: Math.cos(player.angle) * speed, vy: Math.sin(player.angle) * speed, type: 'web', phase: 'fly', homing: false });
+                    } 
+                    else if (heroType === 'hulk') {
+                        playSound('smash');
+                        smashActive = true; smashRadius = 10; screenShake = 20; 
+                        generateCracks(player.x, player.y);
+                    }
+                    else if (heroType === 'thor') {
+                        playSound('thunder'); 
+                        projectiles.push({
+                            type: 'thor_lightning',
+                            sourceX: player.x,
+                            sourceY: player.y,
+                            jumpsLeft: 2, 
+                            delay: 0, 
+                            hitEnemies: [] 
+                        });
+                    }
+                    else if (heroType === 'panther') {
+                        // Instant Slash ohne Delay
+                    }
+                    else if (heroType === 'hawkeye') {
+                        playSound('bow');
+                        let speed = 7; 
+                        if (hawkeyeShootingTriple) {
+                            projectiles.push({ x: player.x, y: player.y, vx: Math.cos(player.angle) * speed, vy: Math.sin(player.angle) * speed, type: 'arrow', homing: true });
+                            projectiles.push({ x: player.x, y: player.y, vx: Math.cos(player.angle + Math.PI/4) * speed, vy: Math.sin(player.angle + Math.PI/4) * speed, type: 'arrow', homing: true });
+                            projectiles.push({ x: player.x, y: player.y, vx: Math.cos(player.angle - Math.PI/4) * speed, vy: Math.sin(player.angle - Math.PI/4) * speed, type: 'arrow', homing: true });
+                            hawkeyeShootingTriple = false;
+                        } else {
+                            projectiles.push({ x: player.x, y: player.y, vx: Math.cos(player.angle) * speed, vy: Math.sin(player.angle) * speed, type: 'arrow', homing: false });
+                        }
+                    }
+                    else if (heroType === 'wonderwoman') {
+                        playSound('slash'); 
+                        let speed = 15; 
+                        projectiles.push({ 
+                            x: player.x, y: player.y, 
+                            vx: Math.cos(player.angle) * speed, vy: Math.sin(player.angle) * speed, 
+                            type: 'lasso', phase: 'fly', dist: 0, maxDist: 250, timer: 60, hitEnemies: [] 
+                        });
+                    }
+                }
+            } else {
+                groundCracks = [];
+            }
+
+            if (pantherSlashLife > 0) pantherSlashLife--;
+            else pantherSlashActive = false;
+
+            if (energy < maxEnergy) {
+                energy += energyRegen; 
+                if (energy > maxEnergy) energy = maxEnergy;
+            }
+            
+            const btnAction = document.getElementById('btn-action');
+            const icon = document.getElementById('action-icon');
+            if (energy < maxEnergy) {
+                let percent = (energy / maxEnergy) * 100;
+                btnAction.style.background = `conic-gradient(from 0deg, ${heroColor} ${percent}%, #9E9E9E ${percent}%)`;
+                btnAction.style.boxShadow = `0 6px 0 #616161`;
+                if(icon) icon.style.filter = `grayscale(100%) opacity(50%)`;
+            } else {
+                btnAction.style.background = heroColor;
+                btnAction.style.boxShadow = `0 6px 0 ${heroShadowColor}`;
+                if(icon) icon.style.filter = "none";
+            }
+
+            // Sofortige Aktion bei Panther
+            if (isActionPressed) {
+                if (heroType === 'panther' && energy >= maxEnergy && actionAnimTimer === 0 && capDashLife <= 0) {
+                    actionAnimTimer = MAX_ANIM_TIME; 
+                    energy = 0; 
+                    enemies.forEach(e => e.smashHit = false);
+                    playSound('slash');
+                    pantherSlashActive = true; pantherSlashLife = 20; 
+                    let slashRange = 160;
+                    enemies.forEach(e => {
+                        if (!e.webbed && !e.dead) {
+                            if (hasLineOfSight(player.x, player.y, e.x, e.y)) {
+                                let ex = e.x - player.x; let ey = e.y - player.y;
+                                let dist = Math.sqrt(ex*ex + ey*ey);
+                                if (dist < slashRange) {
+                                    let angleToEnemy = Math.atan2(ey, ex);
+                                    let angleDiff = Math.abs(angleToEnemy - player.angle);
+                                    if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
+                                    if (angleDiff < Math.PI / 2.5) { 
+                                        if (e.isBoss) {
+                                            if (!e.smashHit) { e.hp--; e.smashHit = true; if(e.hp<=0) { e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound(e.maxHp > 1 ? 'heavy_explosion' : 'explosion'); } else playSound('smash'); }
+                                        } else { e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound('explosion'); }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                } else if (heroType !== 'panther') {
+                    triggerAction();
+                }
+            }
+
+            // KEY DROP LOGIC
+            enemies.forEach(e => {
+                if (e.dead && e.hasKey) {
+                    e.hasKey = false;
+                    droppedKeys.push({ x: e.x, y: e.y });
+                }
+            });
+
+            // KEY COLLECTION LOGIC
+            for (let i = droppedKeys.length - 1; i >= 0; i--) {
+                let k = droppedKeys[i];
+                if (Math.hypot(player.x - k.x, player.y - k.y) < player.radius + 15) {
+                    player.hasKey = true;
+                    droppedKeys.splice(i, 1);
+                    playSound('door'); 
+                    buildings = buildings.filter(b => !b.isDoor);
+                }
+            }
+
+            // LEVEL END LOGIC
+            if (currentLevel === 1 || currentLevel === 5 || currentLevel === 3 || currentLevel === 6 || currentLevel === 7 || currentLevel === 8 || currentLevel === 9 || currentLevel === 10) {
+                let allDefeated = true;
+                enemies.forEach(e => { if (!e.dead && !e.webbed) allDefeated = false; });
+                goal.locked = !allDefeated;
+            }
+
+            if (goal.locked && goal.carriedBy) {
+                goal.x = goal.carriedBy.x;
+                goal.y = goal.carriedBy.y - 15; 
+                
+                if (goal.carriedBy.webbed || goal.carriedBy.dead) {
+                    goal.locked = false;
+                    goal.hidden = false; 
+                    goal.y = goal.carriedBy.y; 
+                }
+            }
+
+            let px = player.x - goal.x; let py = player.y - goal.y;
+            if (!goal.locked && !goal.hidden && Math.sqrt(px*px + py*py) < player.radius + goal.radius - 5) { endGame(true); return; }
+
+            if (currentLevel === 8) { 
+                enemies.forEach(e => {
+                    e.tracking = false; // Gerade rüberlaufen!
+                });
+            } else if (currentLevel > 6 && currentLevel !== 8 && currentLevel !== 7 && currentLevel !== 9) {
+                let activeEnemy = enemies.find(e => !e.webbed && !e.dead && !e.isBoss); 
+                enemies.forEach(e => { 
+                    if(!e.isBoss) e.tracking = (e === activeEnemy); 
+                });
+            }
+
+            let newEnemies = [];
+            for (let e of enemies) {
+                if ((e.dead || e.webbed) && e.splitLevel > 0 && !e.hasSplit) {
+                    e.dead = true; e.webbed = false; e.hasSplit = true; 
+                    let angle1 = Math.random() * Math.PI * 2;
+                    let angle2 = angle1 + Math.PI;
+                    newEnemies.push({
+                        x: e.x + Math.cos(angle1)*20, y: e.y + Math.sin(angle1)*20,
+                        radius: e.radius * 0.7, speed: e.speed * 1.5,
+                        vx: Math.cos(angle1), vy: Math.sin(angle1),
+                        webbed: false, dead: false, tracking: true, isBoss: true,
+                        hp: 1, maxHp: 1, smashHit: false, lassoTied: false,
+                        splitLevel: e.splitLevel - 1, hasSplit: false,
+                        stunTimer: 60, spinAngle: 0, forcedMoves: [], hasKey: false
+                    });
+                    newEnemies.push({
+                        x: e.x + Math.cos(angle2)*20, y: e.y + Math.sin(angle2)*20,
+                        radius: e.radius * 0.7, speed: e.speed * 1.5,
+                        vx: Math.cos(angle2), vy: Math.sin(angle2),
+                        webbed: false, dead: false, tracking: true, isBoss: true,
+                        hp: 1, maxHp: 1, smashHit: false, lassoTied: false,
+                        splitLevel: e.splitLevel - 1, hasSplit: false,
+                        stunTimer: 60, spinAngle: 0, forcedMoves: [], hasKey: false
+                    });
+                }
+            }
+            if (newEnemies.length > 0) enemies.push(...newEnemies);
+
+            for (let e of enemies) {
+                if (e.webbed || e.dead || e.lassoTied) continue; 
+                
+                if (e.stunTimer > 0) {
+                    e.stunTimer--;
+                    e.spinAngle = (e.spinAngle || 0) + (Math.PI * 2 / 60);
+                } else if (e.forcedMoves && e.forcedMoves.length > 0) {
+                    let move = e.forcedMoves[0];
+                    e.vx = move.vx; e.vy = move.vy;
+                    e.x += e.vx * e.speed; e.y += e.vy * e.speed;
+                    move.time--;
+                    if (move.time <= 0) {
+                        e.forcedMoves.shift();
+                        if (e.forcedMoves.length === 0) e.tracking = true;
+                    }
+                } else {
+                    if (currentLevel === 9 && !e.isBoss) {
+                        e.phantomTimer = (e.phantomTimer || 0) + 1;
+                        if (e.phantomTimer > 360) e.phantomTimer = 0;
+                        e.isHidden = (e.phantomTimer > 180);
+                    }
+
+                    if (e.isBoss && currentLevel === 10 && !e.webbed && !e.dead) {
+                        e.shootTimer = (e.shootTimer || 0) - 1;
+                        if (e.shootTimer <= 0) {
+                            e.shootTimer = 180; 
+                            playSound('boss_shoot');
+                            let bdx = player.x - e.x; let bdy = player.y - e.y;
+                            let bdist = Math.sqrt(bdx*bdx + bdy*bdy);
+                            if (bdist < 600) {
+                                let speed = 4;
+                                bossProjectiles.push({ x: e.x, y: e.y, vx: (bdx/bdist)*speed, vy: (bdy/bdist)*speed, radius: 8 });
+                            }
+                        }
+                    }
+
+                    if (e.tracking || e.isBoss) {
+                        let ex_dx = player.x - e.x; let ex_dy = player.y - e.y;
+                        let dist = Math.sqrt(ex_dx*ex_dx + ex_dy*ex_dy);
+                        let sightRadius = currentLevel >= 7 ? 600 : 400; 
+                        if (dist < sightRadius && dist > 0) { 
+                            e.vx = (ex_dx / dist) * e.speed; e.vy = (ex_dy / dist) * e.speed;
+                        } else {
+                            if(Math.random() < 0.01) { e.vx = Math.random() > 0.5 ? 1 : -1; e.vy = Math.random() > 0.5 ? 1 : -1; }
+                        }
+                    } else {
+                        e.x += e.vx * e.speed; e.y += e.vy * e.speed; 
+                    }
+
+                    if(e.tracking || e.isBoss) { e.x += e.vx; e.y += e.vy; } 
+
+                    if (e.x < e.radius + 5 || e.x > canvas.width - e.radius - 5) e.vx *= -1;
+                    if (e.y < e.radius + 5 || e.y > canvas.height - e.radius - 5) e.vy *= -1;
+                }
+                
+                resolveWallCollision(e, true);
+                
+                let check_ex = player.x - e.x; let check_ey = player.y - e.y;
+                if (Math.sqrt(check_ex*check_ex + check_ey*check_ey) < player.radius + e.radius - 8) {
+                    if (shieldBuffLife > 0) {
+                        let pAngle = Math.atan2(e.y - player.y, e.x - player.x);
+                        e.vx = Math.cos(pAngle) * 4; e.vy = Math.sin(pAngle) * 4;
+                    } else {
+                        endGame(false); return;
+                    }
+                }
+            }
+
+            for (let i = bossProjectiles.length - 1; i >= 0; i--) {
+                let bp = bossProjectiles[i];
+                bp.x += bp.vx; bp.y += bp.vy;
+                
+                if (bp.x < 5 || bp.x > canvas.width - 5 || bp.y < 5 || bp.y > canvas.height - 5) { bossProjectiles.splice(i, 1); continue; }
+                let hitWall = buildings.some(b => bp.x > b.x && bp.x < b.x + b.w && bp.y > b.y && bp.y < b.y + b.h);
+                if (hitWall) { bossProjectiles.splice(i, 1); continue; }
+
+                let check_dx = player.x - bp.x; let check_dy = player.y - bp.y;
+                if (Math.sqrt(check_dx*check_dx + check_dy*check_dy) < player.radius + bp.radius) {
+                    if (shieldBuffLife > 0) {
+                        bossProjectiles.splice(i, 1); playSound('shield');
+                    } else {
+                        endGame(false); return;
+                    }
+                }
+            }
+
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                let p = projectiles[i]; 
+                
+                if (p.type === 'thor_lightning') {
+                    if (p.delay > 0) {
+                        p.delay--;
+                        continue;
+                    }
+                    
+                    let nextTarget = null;
+                    let minDist = 400; 
+                    for(let e of enemies) {
+                        let isValid = false;
+                        if (!e.webbed && !e.dead && !e.isHidden) {
+                            if (!p.hitEnemies.includes(e)) {
+                                isValid = true;
+                            } else if (e.isBoss && p.hitEnemies[p.hitEnemies.length - 1] !== e) {
+                                isValid = true; 
+                            }
+                        }
+
+                        if(isValid && hasLineOfSight(p.sourceX, p.sourceY, e.x, e.y)) {
+                            let dist = Math.hypot(e.x - p.sourceX, e.y - p.sourceY);
+                            if(dist < minDist) {
+                                minDist = dist;
+                                nextTarget = e;
+                            }
+                        }
+                    }
+                    
+                    if (nextTarget) {
+                        playSound('zap'); 
+                        p.hitEnemies.push(nextTarget);
+                        
+                        if (nextTarget.isBoss) {
+                            nextTarget.hp -= 1; 
+                            nextTarget.smashHit = true;
+                            nextTarget.stunTimer = 150; // 2.5 Sek Paralyse!
+                            if(nextTarget.hp <= 0) { 
+                                nextTarget.dead = true; 
+                                if(heroType==='hawkeye') checkHawkeyeKill();
+                            } 
+                        } else {
+                            nextTarget.dead = true; 
+                            if(heroType==='hawkeye') checkHawkeyeKill();
+                        }
+                        
+                        thorBolts.push({ startX: p.sourceX, startY: p.sourceY, endX: nextTarget.x, endY: nextTarget.y, life: 15 });
+                        
+                        if (p.jumpsLeft > 0) {
+                            p.sourceX = nextTarget.x;
+                            p.sourceY = nextTarget.y;
+                            p.jumpsLeft--;
+                            p.delay = 15; 
+                        } else {
+                            setTimeout(() => playSound('thunder'), 50); 
+                            projectiles.splice(i, 1);
+                        }
+                    } else {
+                        setTimeout(() => playSound('thunder'), 50);
+                        projectiles.splice(i, 1);
+                    }
+                    continue;
+                }
+                
+                if (p.type === 'lasso') {
+                    if (p.phase === 'fly') {
+                        p.dist += Math.sqrt(p.vx*p.vx + p.vy*p.vy);
+                        p.x += p.vx; p.y += p.vy;
+                        let hitWall = buildings.some(b => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h);
+                        
+                        let hitEnemy = null;
+                        for (let e of enemies) {
+                            if (!e.webbed && !e.dead && !e.lassoTied && !e.isHidden) {
+                                let wx = p.x - e.x; let wy = p.y - e.y;
+                                if (Math.sqrt(wx*wx + wy*wy) < e.radius + 10) { hitEnemy = e; break; }
+                            }
+                        }
+
+                        if (p.dist >= p.maxDist || hitWall || hitEnemy || p.x < 5 || p.x > canvas.width - 5 || p.y < 5 || p.y > canvas.height - 5) {
+                            p.phase = 'swirl';
+                            if (hitEnemy) {
+                                p.hitEnemies.push(hitEnemy);
+                                hitEnemy.lassoTied = true;
+                                p.x = hitEnemy.x; 
+                                p.y = hitEnemy.y;
+                            }
+                        }
+                    } else if (p.phase === 'swirl') {
+                        p.timer--;
+                        let lassoRadius = 80;
+                        
+                        if (p.hitEnemies.length === 0) {
+                            for (let e of enemies) {
+                                if (!e.webbed && !e.dead && !e.lassoTied && !e.isHidden) {
+                                    let wx = p.x - e.x; let wy = p.y - e.y;
+                                    if (Math.sqrt(wx*wx + wy*wy) < e.radius + lassoRadius) {
+                                        p.hitEnemies.push(e);
+                                        e.lassoTied = true; 
+                                        break; 
+                                    }
+                                }
+                            }
+                        }
+
+                        if (p.hitEnemies.length > 0) {
+                            p.x = p.hitEnemies[0].x;
+                            p.y = p.hitEnemies[0].y;
+                        }
+
+                        if (p.timer <= 0) { 
+                            let exploded = false;
+                            let heavyExploded = false;
+                            p.hitEnemies.forEach(e => {
+                                e.lassoTied = false;
+                                if (!e.dead && !e.webbed) {
+                                    if (e.isBoss) {
+                                        e.hp--; 
+                                        if(e.hp <= 0) { e.dead = true; exploded = true; if(heroType==='hawkeye') checkHawkeyeKill(); if(e.maxHp > 1) heavyExploded = true; }
+                                        else { playSound('smash'); } 
+                                    } else {
+                                        e.dead = true; exploded = true;
+                                        if(heroType==='hawkeye') checkHawkeyeKill();
+                                    }
+                                }
+                            });
+                            if(exploded) {
+                                playSound(heavyExploded ? 'heavy_explosion' : 'explosion');
+                                if (heroType === 'wonderwoman') {
+                                    shieldBuffLife = 90; // Wonder Woman kriegt ein Schild!
+                                    playSound('shield');
+                                }
+                            }
+                            projectiles.splice(i, 1); 
+                        }
+                    }
+                    continue; 
+                }
+                
+                if (p.type === 'web') {
+                    if (p.phase === 'fly') {
+                        p.x += p.vx; p.y += p.vy;
+                        
+                        if (!hasLineOfSight(player.x, player.y, p.x, p.y)) {
+                            projectiles.splice(i, 1);
+                            continue;
+                        }
+                        
+                        let hitBound = p.x < 5 || p.x > canvas.width - 5 || p.y < 5 || p.y > canvas.height - 5;
+                        let hitWall = buildings.some(b => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h);
+                        
+                        if (hitBound || hitWall) {
+                            p.phase = 'tethered';
+                            p.wallX = p.x - p.vx * 0.5;
+                            p.wallY = p.y - p.vy * 0.5;
+                            continue;
+                        }
+                        
+                        let caught = false;
+                        for (let e of enemies) {
+                            if (!e.webbed && !e.dead && !e.isHidden) {
+                                let dist = distPointToSegment(e.x, e.y, player.x, player.y, p.x, p.y);
+                                if (dist < e.radius + 5) {
+                                    caught = true;
+                                    if (e.isBoss) {
+                                        e.hp--; e.smashHit = true; 
+                                        if(e.hp <= 0) { e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound(e.maxHp > 1 ? 'heavy_explosion' : 'explosion'); } 
+                                        else { playSound('smash'); }
+                                    } else {
+                                        e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound('explosion');
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                        if (caught) { projectiles.splice(i, 1); }
+                    } else if (p.phase === 'tethered') {
+                        if (!hasLineOfSight(player.x, player.y, p.wallX, p.wallY)) {
+                            projectiles.splice(i, 1);
+                            continue;
+                        }
+                        
+                        let caught = false;
+                        for (let e of enemies) {
+                            if (!e.webbed && !e.dead && !e.isHidden) {
+                                let dist = distPointToSegment(e.x, e.y, player.x, player.y, p.wallX, p.wallY);
+                                if (dist < e.radius + 5) {
+                                    caught = true;
+                                    if (e.isBoss) {
+                                        e.hp--; e.smashHit = true; 
+                                        if(e.hp<=0) { e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound(e.maxHp>1?'heavy_explosion':'explosion'); }
+                                        else { playSound('smash'); }
+                                    } else {
+                                        e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound('explosion');
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                        if (caught) { projectiles.splice(i, 1); }
+                    }
+                    continue; 
+                }
+
+                if (p.homing) {
+                    let target = null; let minDist = Infinity;
+                    enemies.forEach(e => {
+                        if (!e.webbed && !e.dead && !e.isHidden) {
+                            let dist = Math.hypot(e.x - p.x, e.y - p.y);
+                            if (dist < minDist) { minDist = dist; target = e; }
+                        }
+                    });
+                    
+                    if (target) {
+                        let angleToTarget = Math.atan2(target.y - p.y, target.x - p.x);
+                        let currentAngle = Math.atan2(p.vy, p.vx);
+                        let angleDiff = angleToTarget - currentAngle;
+                        
+                        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                        
+                        let turnSpeed = 0.08; 
+                        if (p.type === 'ironman_laser') turnSpeed = 0.09; 
+                        if (p.type === 'shield') turnSpeed = 0.06;
+                        
+                        currentAngle += Math.max(-turnSpeed, Math.min(turnSpeed, angleDiff));
+                        
+                        let speed = Math.hypot(p.vx, p.vy);
+                        p.vx = Math.cos(currentAngle) * speed; p.vy = Math.sin(currentAngle) * speed;
+                    }
+                }
+                
+                if (p.type === 'ironman_laser') {
+                    if (!p.history) p.history = [];
+                    p.history.push({x: p.x, y: p.y});
+                }
+
+                p.x += p.vx; p.y += p.vy;
+                
+                let hitBound = p.x < 5 || p.x > canvas.width - 5 || p.y < 5 || p.y > canvas.height - 5;
+                let hitWall = buildings.some(b => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h);
+                if (hitBound || hitWall) { projectiles.splice(i, 1); continue; }
+                let hit = false;
+                enemies.forEach(e => {
+                    if (!e.webbed && !e.dead && !e.isHidden && !hit) {
+                        let wx = p.x - e.x; let wy = p.y - e.y;
+                        if (Math.sqrt(wx*wx + wy*wy) < e.radius + 15) { 
+                            if (e.isBoss) {
+                                e.hp--; hit = true; 
+                                if(e.hp <= 0) { 
+                                    if(p.type === 'arrow' || p.type === 'shield' || p.type === 'ironman_laser') { e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound(e.maxHp > 1 ? 'heavy_explosion' : 'explosion'); } 
+                                    else { e.webbed = true; playSound('web'); } 
+                                } else { playSound('smash'); }
+                            } else {
+                                if(p.type === 'arrow' || p.type === 'shield' || p.type === 'ironman_laser') { e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound('explosion'); } 
+                                else { e.webbed = true; playSound('web'); } 
+                                hit = true; 
+                            }
+                        }
+                    }
+                });
+                if (hit) projectiles.splice(i, 1);
+            }
+            
+            if (smashActive) {
+                smashRadius += 6; 
+                enemies.forEach(e => {
+                    if (!e.webbed && !e.dead && !e.isHidden) {
+                        if (hasLineOfSight(player.x, player.y, e.x, e.y)) {
+                            let ex = e.x - player.x; let ey = e.y - player.y;
+                            let dist = Math.sqrt(ex*ex + ey*ey);
+                            if (dist < smashRadius) {
+                                if (e.isBoss) {
+                                    if (!e.smashHit) {
+                                        e.hp--; e.smashHit = true; if(e.hp <= 0) { e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound(e.maxHp > 1 ? 'heavy_explosion' : 'explosion'); } else playSound('smash');
+                                    }
+                                } else {
+                                    e.dead = true; if(heroType==='hawkeye') checkHawkeyeKill(); playSound('explosion');
+                                }
+                            }
+                        }
+                    }
+                });
+                if (smashRadius > 350) smashActive = false;
+            }
+
+            ctx.save(); 
+            if (screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+                screenShake *= 0.8; if (screenShake < 0.5) screenShake = 0;
+            }
+
+            drawCity(ctx);
+            
+            enemies.forEach(e => { 
+                if(!e.dead && !e.isHidden) {
+                    drawRobot(ctx, e); 
+                }
+            });
+
+            bossProjectiles.forEach(bp => {
+                ctx.fillStyle = "#FF1744"; ctx.shadowColor = "#FF1744"; ctx.shadowBlur = 10;
+                ctx.beginPath(); ctx.arc(bp.x, bp.y, bp.radius, 0, Math.PI*2); ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+            
+            if(!goal.hidden) { 
+                if(!goal.locked || currentLevel === 1 || currentLevel === 5 || currentLevel === 3 || currentLevel === 6 || currentLevel === 7 || currentLevel === 8 || currentLevel === 9 || currentLevel === 10) { 
+                    if (currentLevel <= 6) drawMedal(ctx, goal.x, goal.y);
+                    else drawPokal(ctx, goal.x, goal.y);
+                }
+            }
+
+            for (let i = thorBolts.length - 1; i >= 0; i--) {
+                let b = thorBolts[i];
+                b.life--;
+                if (b.life <= 0) { thorBolts.splice(i, 1); continue; }
+                
+                ctx.save();
+                ctx.lineWidth = 3 + Math.random() * 4;
+                ctx.shadowColor = "#00E5FF"; ctx.shadowBlur = 15;
+                ctx.strokeStyle = Math.random() > 0.5 ? "#FFFFFF" : "#00E5FF";
+                ctx.beginPath();
+                ctx.moveTo(b.startX, b.startY);
+                let steps = 6;
+                let dx = (b.endX - b.startX) / steps;
+                let dy = (b.endY - b.startY) / steps;
+                let currX = b.startX; let currY = b.startY;
+                for(let j=1; j<steps; j++) {
+                    currX += dx + (Math.random()-0.5)*40;
+                    currY += dy + (Math.random()-0.5)*40;
+                    ctx.lineTo(currX, currY);
+                }
+                ctx.lineTo(b.endX, b.endY);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            projectiles.forEach(p => {
+                if (p.type === 'web' && p.phase === 'tethered') {
+                    ctx.save();
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.8)"; ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(p.wallX, p.wallY); ctx.stroke();
+                    ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(p.wallX, p.wallY, 6, 0, Math.PI*2); ctx.fill();
+                    ctx.restore();
+                } else if (p.type === 'lasso') {
+                    ctx.save();
+                    ctx.strokeStyle = "#FBC02D";
+                    ctx.shadowColor = "#FBC02D"; ctx.shadowBlur = 5;
+                    
+                    if (p.phase === 'fly') {
+                        ctx.lineWidth = 3;
+                        ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+                        ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx));
+                        ctx.beginPath(); ctx.ellipse(0, 0, 15, 5, 0, 0, Math.PI*2); ctx.stroke();
+                    } else if (p.phase === 'swirl') {
+                        let lassoRadius = 80;
+                        let alpha = p.timer / 60; 
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = `rgba(251, 192, 45, ${alpha})`;
+                        ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+                        
+                        ctx.translate(p.x, p.y);
+                        ctx.lineWidth = 4;
+                        ctx.shadowBlur = 10;
+                        let angleOffset = (60 - p.timer) * 0.4;
+                        ctx.beginPath(); ctx.arc(0, 0, lassoRadius, angleOffset, angleOffset + Math.PI * 1.5); ctx.stroke();
+                        ctx.beginPath(); ctx.arc(0, 0, lassoRadius - 20, -angleOffset, -angleOffset + Math.PI * 1.5); ctx.stroke();
+                    }
+                    ctx.restore();
+                } else if (p.type === 'web' && p.phase === 'fly') {
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.8)"; ctx.lineWidth = 3;
+                    ctx.beginPath(); 
+                    ctx.moveTo(player.x, player.y); 
+                    ctx.lineTo(p.x, p.y); 
+                    ctx.stroke();
+                    ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI*2); ctx.fill();
+                } else if (p.type === 'arrow') {
+                    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx));
+                    ctx.scale(1.8, 1.8);
+                    ctx.strokeStyle = "#424242"; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.stroke();
+                    ctx.fillStyle = "silver";
+                    ctx.beginPath(); ctx.moveTo(12, -4); ctx.lineTo(20, 0); ctx.lineTo(12, 4); ctx.fill();
+                    ctx.fillStyle = "#8e24aa";
+                    ctx.beginPath(); ctx.moveTo(-12, -3); ctx.lineTo(-18, 0); ctx.lineTo(-12, 3); ctx.fill();
+                    ctx.restore();
+                } else if (p.type === 'shield') {
+                    drawShield(ctx, p.x, p.y, Date.now() / 50);
+                } else if (p.type === 'ironman_laser') {
+                    ctx.save();
+                    ctx.shadowColor = "#00B0FF"; ctx.shadowBlur = 15;
+                    ctx.strokeStyle = "rgba(0, 176, 255, 0.8)"; ctx.lineWidth = 12; ctx.lineCap = "round"; ctx.lineJoin = "round";
+                    ctx.beginPath();
+                    ctx.moveTo(player.x, player.y); 
+                    if (p.history) p.history.forEach(pt => ctx.lineTo(pt.x, pt.y)); 
+                    ctx.lineTo(p.x, p.y); 
+                    ctx.stroke();
+                    
+                    ctx.shadowBlur = 0;
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)"; ctx.lineWidth = 6;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+
+            if (pantherSlashActive) {
+                ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.angle);
+                let progress = 1 - (pantherSlashLife / 20);
+                let startAngle = -Math.PI / 2.5; let currentEndAngle = startAngle + (progress * Math.PI / 1.25);
+                ctx.strokeStyle = "#E040FB"; ctx.lineWidth = 4; ctx.lineCap = "round";
+                ctx.shadowColor = "#E040FB"; ctx.shadowBlur = 10;
+                ctx.beginPath(); ctx.arc(0, 0, 70, startAngle, currentEndAngle); ctx.stroke();
+                ctx.beginPath(); ctx.arc(0, 0, 90, startAngle, currentEndAngle); ctx.stroke();
+                ctx.beginPath(); ctx.arc(0, 0, 110, startAngle, currentEndAngle); ctx.stroke();
+                ctx.restore();
+            }
+
+            if (smashActive) {
+                ctx.beginPath(); ctx.arc(player.x, player.y, smashRadius, 0, Math.PI * 2);
+                ctx.strokeStyle = "rgba(101, 88, 80, 0.9)"; ctx.lineWidth = 25; ctx.stroke();
+            }
+
+            if (shieldBuffLife > 0) {
+                ctx.save(); ctx.translate(player.x, player.y);
+                let pulse = Math.abs(Math.sin(Date.now() / 150)) * 5;
+                ctx.beginPath(); ctx.arc(0, 0, player.radius + 10 + pulse, 0, Math.PI * 2);
+                if (heroType === 'wonderwoman') {
+                    ctx.fillStyle = "rgba(251, 192, 45, 0.4)"; 
+                    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(245, 127, 23, 0.8)";
+                } else {
+                    ctx.fillStyle = "rgba(66, 165, 245, 0.4)"; 
+                    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(30, 136, 229, 0.8)";
+                }
+                ctx.fill(); ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            let playerWobble = (player.vx !== 0 || player.vy !== 0) ? Math.sin(Date.now() / 150) * 0.2 : 0;
+            ctx.rotate(player.angle + playerWobble);
+
+            if (heroType === 'spidey') { ctx.rotate(Math.PI / 2); drawSpidey(ctx); } 
+            else if (heroType === 'cap') { ctx.rotate(Math.PI / 2); drawCap(ctx); }
+            else if (heroType === 'panther') { ctx.rotate(Math.PI / 2); drawPanther(ctx); }
+            else if (heroType === 'ironman') { ctx.rotate(Math.PI / 2); drawIronMan(ctx); }
+            else if (heroType === 'hawkeye') { ctx.rotate(Math.PI / 2); drawHawkeye(ctx); }
+            else if (heroType === 'wonderwoman') { ctx.rotate(Math.PI / 2); drawWonderWoman(ctx); }
+            else if (heroType === 'thor') { ctx.rotate(Math.PI / 2); drawThor(ctx); } 
+            else { ctx.rotate(-Math.PI / 2); drawHulk(ctx); }
+            
+            ctx.restore(); ctx.restore(); 
+
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function bindButton(id, dir) {
+            const btn = document.getElementById(id); if(!btn) return;
+            btn.addEventListener('pointerdown', (e) => { e.preventDefault(); inputKeys[dir] = true; });
+            const stop = (e) => { e.preventDefault(); inputKeys[dir] = false; };
+            btn.addEventListener('pointerup', stop); btn.addEventListener('pointercancel', stop); btn.addEventListener('pointerleave', stop);
+        }
+
+        bindButton('btn-up', 'up'); bindButton('btn-down', 'down');
+        bindButton('btn-left', 'left'); bindButton('btn-right', 'right');
+
+        const btnAction = document.getElementById('btn-action');
+        btnAction.addEventListener('pointerdown', (e) => { e.preventDefault(); isActionPressed = true; });
+        btnAction.addEventListener('pointerup', (e) => { e.preventDefault(); isActionPressed = false; });
+        btnAction.addEventListener('pointercancel', (e) => { e.preventDefault(); isActionPressed = false; });
+        btnAction.addEventListener('pointerleave', (e) => { e.preventDefault(); isActionPressed = false; });
+
+        const btnSpecial = document.getElementById('btn-special');
+        btnSpecial.addEventListener('pointerdown', (e) => { e.preventDefault(); isSpecialPressed = true; triggerSpecial(); });
+        btnSpecial.addEventListener('pointerup', (e) => { e.preventDefault(); isSpecialPressed = false; });
+        btnSpecial.addEventListener('pointerleave', (e) => { e.preventDefault(); isSpecialPressed = false; });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') { e.preventDefault(); isActionPressed = true; } 
+            if (e.key === 'ArrowUp') { e.preventDefault(); inputKeys.up = true; }
+            if (e.key === 'ArrowDown') { e.preventDefault(); inputKeys.down = true; }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); inputKeys.left = true; }
+            if (e.key === 'ArrowRight') { e.preventDefault(); inputKeys.right = true; }
+            if (e.code === 'KeyE' || e.key === 'Shift') { e.preventDefault(); isSpecialPressed = true; triggerSpecial(); }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') { e.preventDefault(); isActionPressed = false; }
+            if (e.key === 'ArrowUp') { e.preventDefault(); inputKeys.up = false; }
+            if (e.key === 'ArrowDown') { e.preventDefault(); inputKeys.down = false; }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); inputKeys.left = false; }
+            if (e.key === 'ArrowRight') { e.preventDefault(); inputKeys.right = false; }
+            if (e.code === 'KeyE' || e.key === 'Shift') { e.preventDefault(); isSpecialPressed = false; }
+        });
+
+    </script>
+</body>
+</html>
